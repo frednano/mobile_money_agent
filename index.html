@@ -1,739 +1,1586 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AgentTrack Pro</title>
-  
-  <!-- PWA Capabilities -->
-  <meta name="theme-color" content="#080C16">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AgentTrack">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2300E676'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%23080C16' font-family='sans-serif' font-weight='bold'>AT</text></svg>">
-
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+  <title>Orange POS Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Space Grotesk','sans-serif'], mono: ['JetBrains Mono','monospace'] },
-          colors: {
-            base: { 900:'#080C16', 800:'#0E1420', 700:'#141C2C', 600:'#1A2438', 500:'#243049' },
-            ag: { green:'#00E676', orange:'#FFAB00', red:'#FF5252', cyan:'#40C4FF' },
-            tx: { p:'#FFFFFF', s:'#8B95A8', m:'#4E5A6E' }
-          }
-        }
-      }
-    }
+    tailwind.config = { theme: { extend: { colors: { om: { 500: '#FF6B00', 600: '#E56100', 700: '#CC5500' }, sf: { 900: '#0A0A0A', 800: '#111', 700: '#151515', 600: '#1A1A1A', 500: '#1E1E1E', 400: '#252525', 300: '#333' }, gain: '#00E676', loss: '#FF1744', cout: '#FF9100' }, fontFamily: { display: ['Space Grotesk', 'sans-serif'], body: ['DM Sans', 'sans-serif'] } } } }
   </script>
   <style>
     :root {
-      --bg:#080C16; --card:#141C2C; --input:#1A2438; --border:#243049;
-      --green:#00E676; --orange:#FFAB00; --red:#FF5252; --cyan:#40C4FF;
+      --bg: #0A0A0A;
+      --fg: #FFF;
+      --muted: #9E9E9E;
+      --accent: #FF6B00;
+      --card: #151515;
+      --border: #2A2A2A;
+      --gain: #00E676;
+      --loss: #FF1744;
+      --cout: #FF9100
     }
-    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    body { background:var(--bg); overscroll-behavior:none; margin:0; }
-    ::-webkit-scrollbar { width:3px; }
-    ::-webkit-scrollbar-track { background:transparent; }
-    ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
-    ::selection { background:rgba(0,230,118,0.25); color:#fff; }
 
-    .bg-grid {
-      background-image:
-        linear-gradient(rgba(36,48,73,0.35) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(36,48,73,0.35) 1px, transparent 1px);
-      background-size: 24px 24px;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent
     }
-    
-    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; }
-    .btn-press { transition:transform 0.1s ease, box-shadow 0.1s ease; }
-    .btn-press:active { transform:scale(0.96); }
 
-    .modal-overlay { background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased
+    }
+
+    #app {
+      position: relative;
+      z-index: 1
+    }
+
+    #app::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(ellipse at 50% -10%, rgba(255, 107, 0, 0.07) 0%, transparent 55%), radial-gradient(ellipse at 80% 90%, rgba(0, 230, 118, 0.03) 0%, transparent 40%);
+      pointer-events: none;
+      z-index: 0
+    }
+
+    ::-webkit-scrollbar {
+      width: 3px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 3px
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-family: 'Space Grotesk', monospace
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+        opacity: 0
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1
+      }
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0
+      }
+
+      to {
+        opacity: 1
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        transform: scale(.95);
+        opacity: 0
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    @keyframes streamIn {
+      from {
+        transform: translateX(-24px);
+        opacity: 0
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1
+      }
+    }
+
+    @keyframes toastIn {
+      from {
+        transform: translateY(-100%);
+        opacity: 0
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1
+      }
+    }
+
+    @keyframes toastOut {
+      from {
+        transform: translateY(0);
+        opacity: 1
+      }
+
+      to {
+        transform: translateY(-100%);
+        opacity: 0
+      }
+    }
+
+    @keyframes pulseGlow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 20px rgba(255, 107, 0, 0.25)
+      }
+
+      50% {
+        box-shadow: 0 0 40px rgba(255, 107, 0, 0.45)
+      }
+    }
+
+    @keyframes gateOut {
+      from {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      to {
+        opacity: 0;
+        transform: scale(1.02)
+      }
+    }
+
+    @keyframes gateIn {
+      from {
+        opacity: 0;
+        transform: scale(.98)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    @keyframes dotPop {
+      0% {
+        transform: scale(0)
+      }
+
+      60% {
+        transform: scale(1.2)
+      }
+
+      100% {
+        transform: scale(1)
+      }
+    }
+
+    .anim-fade-slide {
+      animation: fadeSlide .35s cubic-bezier(.16, 1, .3, 1) forwards
+    }
+
+    .anim-stream {
+      animation: streamIn .4s cubic-bezier(.16, 1, .3, 1) both
+    }
+
+    .anim-pulse {
+      animation: pulseGlow 2.5s ease-in-out infinite
+    }
+
+    .view {
+      display: none
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn .2s ease-out
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .72);
+      backdrop-filter: blur(5px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center
+    }
+
+    .modal-overlay.open {
+      display: flex
+    }
+
     .modal-sheet {
-      border-radius:24px 24px 0 0;
-      background:var(--card);
-      border-top:1px solid var(--border);
-      transform:translateY(100%);
-      transition:transform 0.35s cubic-bezier(0.32,0.72,0,1);
+      background: #151515;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 448px;
+      max-height: 92vh;
+      overflow-y: auto;
+      animation: slideUp .38s cubic-bezier(.16, 1, .3, 1) forwards
     }
-    .modal-sheet.open { transform:translateY(0); }
 
-    .input-field {
-      background:var(--input); border:1.5px solid var(--border); border-radius:12px;
-      color:#fff; font-family:'JetBrains Mono',monospace; font-size:16px;
-      padding:14px 16px; width:100%; outline:none; transition:border-color 0.2s;
+    .modal-overlay.center {
+      align-items: center;
+      padding: 20px
     }
-    .input-field:focus { border-color:var(--green); }
-    .input-field.error { border-color:var(--red); }
-    .input-field::placeholder { color:#4E5A6E; font-family:'Space Grotesk',sans-serif; }
 
-    .pill { padding:8px 16px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
-    .pill-active { background:var(--green); color:#080C16; }
-    .pill-inactive { background:var(--input); color:#8B95A8; border:1px solid var(--border); }
+    .modal-overlay.center .modal-sheet {
+      border-radius: 16px;
+      max-height: 80vh;
+      animation: scaleIn .3s cubic-bezier(.16, 1, .3, 1) forwards
+    }
 
-    .feed-item { animation:slideIn 0.3s ease-out; }
-    @keyframes slideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
-    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
-    @keyframes countPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
-    @keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .field-input {
+      background: #1E1E1E;
+      border: 1.5px solid #333;
+      border-radius: 10px;
+      padding: 13px 14px;
+      color: #fff;
+      font-size: 15px;
+      width: 100%;
+      font-family: 'Space Grotesk', monospace;
+      transition: border-color .2s;
+      outline: none
+    }
 
-    .animate-fade-up { animation:fadeUp 0.4s ease-out both; }
-    .delay-1 { animation-delay:0.05s; } .delay-2 { animation-delay:0.1s; }
-    .delay-3 { animation-delay:0.15s; } .delay-4 { animation-delay:0.2s; }
+    .field-input:focus {
+      border-color: var(--accent)
+    }
 
-    .dotted-sep { border-bottom:2px dotted var(--border); margin:12px 0; }
+    .field-input.err {
+      border-color: var(--loss)
+    }
+
+    .field-input::placeholder {
+      color: #555
+    }
+
+    .btn-cta {
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform .12s, box-shadow .15s;
+      font-family: 'DM Sans', sans-serif;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px
+    }
+
+    .btn-cta:active {
+      transform: scale(.97)
+    }
+
+    .btn-sec {
+      background: #252525;
+      color: #ccc;
+      font-weight: 600;
+      border: 1.5px solid #333;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .12s, background .15s;
+      font-family: 'DM Sans', sans-serif;
+      width: 100%
+    }
+
+    .btn-sec:active {
+      transform: scale(.97);
+      background: #333
+    }
 
     .slip-card {
-      background:linear-gradient(145deg, #161E30 0%, #111827 100%);
-      border:1px solid rgba(0,230,118,0.2);
-      border-radius:16px; position:relative; overflow:hidden;
-    }
-    .slip-card::before {
-      content:''; position:absolute; top:-50%; right:-50%; width:100%; height:100%;
-      background:radial-gradient(circle, rgba(0,230,118,0.04) 0%, transparent 70%);
-      pointer-events:none;
+      background: linear-gradient(145deg, #1A1A1A 0%, #101010 100%);
+      border: 1px solid #2A2A2A;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden
     }
 
-    .nav-item { transition:color 0.2s; }
-    .nav-item.active { color:var(--green); }
-    .nav-item:not(.active) { color:#4E5A6E; }
+    .slip-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gain))
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 12px;
+      cursor: pointer;
+      color: #555;
+      transition: color .2s;
+      border: none;
+      background: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .3px
+    }
+
+    .nav-btn.active {
+      color: var(--accent)
+    }
+
+    .nav-btn:active {
+      opacity: .6
+    }
 
     .toast {
-      animation:toastIn 0.3s ease-out, toastOut 0.3s ease-in 2.7s forwards;
-      border-radius:12px; padding:12px 18px; font-size:14px; font-weight:500;
-      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      animation: toastIn .3s ease-out forwards;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
+      max-width: 92%
     }
-    @keyframes toastIn { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
-    @keyframes toastOut { from{opacity:1} to{opacity:0;transform:translateY(-8px)} }
 
-    @media print {
-      body * { visibility:hidden !important; }
-      #result-slip-card, #result-slip-card * { visibility:visible !important; }
-      #result-slip-card {
-        position:absolute !important; left:0 !important; top:0 !important;
-        width:100% !important; max-width:400px !important; margin:20px auto !important;
-        border:2px solid #333 !important; background:#fff !important; color:#000 !important;
+    .toast.success {
+      background: #14291A;
+      color: var(--gain);
+      border: 1px solid #1E4A28
+    }
+
+    .toast.error {
+      background: #2E1414;
+      color: var(--loss);
+      border: 1px solid #4A1E1E
+    }
+
+    .toast.info {
+      background: #141E2E;
+      color: #64B5F6;
+      border: 1px solid #1E2E4A
+    }
+
+    .toast.out {
+      animation: toastOut .3s ease-in forwards
+    }
+
+    .rtab {
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #666;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: 'Space Grotesk', sans-serif;
+      transition: all .2s;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .rtab.active {
+      color: #fff;
+      background: var(--accent)
+    }
+
+    .rtab:active {
+      opacity: .7
+    }
+
+    .stream-item {
+      border-left: 3px solid transparent;
+      padding: 10px 12px;
+      background: #111;
+      border-radius: 0 8px 8px 0
+    }
+
+    .stream-item.t-cashin {
+      border-left-color: var(--gain)
+    }
+
+    .stream-item.t-cashout {
+      border-left-color: var(--cout)
+    }
+
+    .stream-item.t-loss {
+      border-left-color: var(--loss)
+    }
+
+    .denom-input {
+      background: #1E1E1E;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 15px;
+      width: 72px;
+      text-align: center;
+      font-family: 'Space Grotesk', monospace;
+      outline: none;
+      transition: border-color .2s
+    }
+
+    .denom-input:focus {
+      border-color: var(--accent)
+    }
+
+    .gl-bar {
+      height: 26px;
+      border-radius: 6px;
+      transition: width .7s cubic-bezier(.16, 1, .3, 1);
+      min-width: 4px
+    }
+
+    .rate-ring {
+      transform: rotate(-90deg)
+    }
+
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #444;
+      transition: all .15s ease-out
+    }
+
+    .pin-dot.filled {
+      animation: dotPop .2s ease-out;
+      border-color: var(--accent);
+      background: var(--accent)
+    }
+
+    .gate-exit {
+      animation: gateOut .35s ease-in forwards;
+      pointer-events: none
+    }
+
+    .gate-enter {
+      animation: gateIn .35s ease-out forwards
+    }
+
+    .agent-card-login {
+      background: #151515;
+      border: 1.5px solid #222;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color .2s, background .15s
+    }
+
+    .agent-card-login:active {
+      background: #1A1A1A;
+      border-color: #333
+    }
+
+    .prof-action {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background .15s;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .prof-action:active {
+      background: #1E1E1E
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important
       }
-      #result-slip-card * { color:#000 !important; }
-    }
-
-    /* Safe area spacing for modern phones with notches */
-    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-
-    @media (prefers-reduced-motion:reduce) {
-      *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
     }
   </style>
 </head>
-<body class="font-sans text-tx-p min-h-screen bg-grid safe-top">
-  
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[90%] max-w-[400px] pointer-events-none"></div>
 
-  <!-- App Shell -->
-  <div id="app" class="max-w-[430px] mx-auto min-h-screen relative flex flex-col">
+<body>
 
-    <!-- Header -->
-    <header class="sticky top-0 z-30 px-4 pt-4 pb-2 flex items-center justify-between" style="background:linear-gradient(180deg, var(--bg) 70%, transparent);">
-      <div>
-        <p class="text-tx-s text-xs font-medium tracking-wide uppercase" id="header-greeting">Good Morning</p>
-        <h1 class="text-lg font-bold text-tx-p leading-tight">AgentTrack Pro</h1>
+  <!-- ===== LOGIN GATE ===== -->
+  <div id="login-gate" class="fixed inset-0 z-[200] flex flex-col" style="background:#0A0A0A">
+    <div class="absolute top-[-80px] left-1/2 -translate-x-1/2 w-96 h-96 rounded-full pointer-events-none"
+      style="background:radial-gradient(circle,rgba(255,107,0,0.1),transparent 65%)"></div>
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
+      <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+        style="background:var(--accent);box-shadow:0 8px 32px rgba(255,107,0,0.3)">
+        <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
       </div>
-      <div id="sync-badge" class="flex items-center gap-1.5 bg-base-700 border border-base-500 rounded-full px-3 py-1.5 text-xs font-medium">
-        <span class="w-2 h-2 rounded-full bg-ag-green" style="animation:dotPulse 2s infinite"></span>
-        <span class="text-tx-s">Synced</span>
+      <h1 class="font-display font-bold text-2xl text-white mb-1">OM Agent</h1>
+      <p class="text-sm mb-8" style="color:#888">POS Operations Tracker</p>
+      <div id="login-content" class="w-full max-w-sm"></div>
+    </div>
+    <p class="text-center text-[10px] pb-6" style="color:#333">v1.0 — Local-first, no server required</p>
+  </div>
+
+  <!-- ===== PIN MODAL ===== -->
+  <div id="modal-pin" class="modal-overlay center" style="display:none;z-index:250">
+    <div class="modal-sheet p-6 text-center" style="max-width:340px">
+      <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3" id="pin-avatar-circle"
+        style="background:var(--accent)">
+        <span id="pin-avatar-text" class="font-display font-bold text-lg text-white">AN</span>
       </div>
+      <p id="pin-agent-name" class="font-display font-bold text-base text-white mb-1"></p>
+      <p class="text-xs mb-6" style="color:#888">Enter your 4-digit PIN</p>
+      <div class="flex gap-5 justify-center mb-6" id="pin-dots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <input id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" class="absolute opacity-0"
+        style="width:1px;height:1px;pointer-events:none">
+      <p id="pin-error" class="text-xs mb-4 hidden" style="color:var(--loss)"></p>
+      <button onclick="closePinModal()" class="btn-sec text-sm" style="padding:10px">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP ===== -->
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 px-4 pt-3 pb-2 flex items-center justify-between"
+      style="background:linear-gradient(180deg,#0A0A0A 60%,transparent)">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent)">
+          <i data-lucide="wallet" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-base leading-tight text-white">OM Agent</h1>
+          <p class="text-[10px] font-medium tracking-wide" style="color:var(--muted)">POS OPERATIONS TRACKER
+          </p>
+        </div>
+      </div>
+      <button onclick="openProfile()" class="flex items-center gap-2.5 cursor-pointer"
+        style="background:none;border:none" aria-label="Profile">
+        <div class="text-right hidden sm:block">
+          <p id="header-agent-name" class="text-[11px] font-semibold text-white leading-tight"></p>
+          <p class="text-[9px]" style="color:#888">View Profile</p>
+        </div>
+        <div id="header-avatar"
+          class="w-9 h-9 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0"
+          style="background:linear-gradient(135deg,#FF6B00,#CC5500)"></div>
+      </button>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 overflow-y-auto px-4 pb-28" id="main-content">
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto pb-24 px-4">
 
-      <!-- Dashboard Page -->
-      <section id="page-dashboard">
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view active">
         <div class="grid grid-cols-3 gap-2.5 mb-5">
-          <div class="card p-3 animate-fade-up delay-1">
-            <div class="w-7 h-7 rounded-lg bg-ag-green/10 flex items-center justify-center mb-2">
-              <i class="fa-solid fa-wallet text-ag-green text-xs"></i>
-            </div>
-            <p class="text-[10px] text-tx-m font-medium uppercase tracking-wider leading-none mb-1">Digital Float</p>
-            <p class="font-mono font-bold text-sm text-tx-p leading-tight" id="kpi-float">0</p>
+          <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+            <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:#888">DIGITAL FLOAT</p>
+            <p id="dash-digital" class="num font-display font-bold text-sm text-white leading-tight">0</p>
+            <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
           </div>
-          <div class="card p-3 animate-fade-up delay-2">
-            <div class="w-7 h-7 rounded-lg bg-ag-cyan/10 flex items-center justify-center mb-2">
-              <i class="fa-solid fa-money-bill-wave text-ag-cyan text-xs"></i>
-            </div>
-            <p class="text-[10px] text-tx-m font-medium uppercase tracking-wider leading-none mb-1">Cash on Hand</p>
-            <p class="font-mono font-bold text-sm text-tx-p leading-tight" id="kpi-cash">0</p>
+          <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+            <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:#888">DRAWER CASH</p>
+            <p id="ash-physical" class="num font-display font-bold text-sm text-white leading-tight">0</p>
+            <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
           </div>
-          <div class="card p-3 animate-fade-up delay-3">
-            <div class="w-7 h-7 rounded-lg bg-ag-orange/10 flex items-center justify-center mb-2">
-              <i class="fa-solid fa-coins text-ag-orange text-xs"></i>
-            </div>
-            <p class="text-[10px] text-tx-m font-medium uppercase tracking-wider leading-none mb-1">Commission</p>
-            <p class="font-mono font-bold text-sm text-ag-orange leading-tight" id="kpi-commission">0</p>
+          <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+            <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:var(--accent)">TODAY COMM.
+            </p>
+            <p id="dash-comm" class="num font-display font-bold text-sm leading-tight" style="color:var(--gain)">0</p>
+            <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
           </div>
         </div>
-
-        <div class="flex gap-2.5 mb-6 animate-fade-up delay-3">
-          <button onclick="openModal('Cash-In')" class="btn-press flex-1 flex items-center justify-center gap-2.5 bg-ag-green/10 border border-ag-green/25 rounded-2xl py-4 text-ag-green font-bold text-sm active:bg-ag-green/20">
-            <i class="fa-solid fa-arrow-down text-lg"></i><span>Cash-In</span>
+        <div class="grid grid-cols-2 gap-3 mb-6">
+          <button onclick="openLogModal('CASH_IN')" class="btn-cta anim-pulse"
+            style="background:linear-gradient(135deg,#00C853,#009624);color:#fff;box-shadow:0 4px 20px rgba(0,200,83,.25)">
+            <i data-lucide="arrow-down-left" class="w-5 h-5"></i>LOG CASH-IN
           </button>
-          <button onclick="openModal('Cash-Out')" class="btn-press flex-1 flex items-center justify-center gap-2.5 bg-ag-orange/10 border border-ag-orange/25 rounded-2xl py-4 text-ag-orange font-bold text-sm active:bg-ag-orange/20">
-            <i class="fa-solid fa-arrow-up text-lg"></i><span>Cash-Out</span>
-          </button>
-          <button onclick="openModal('Bill-Pay')" class="btn-press flex items-center justify-center bg-base-600 border border-base-500 rounded-2xl py-4 px-4 text-tx-s font-bold text-sm active:bg-base-500">
-            <i class="fa-solid fa-file-invoice text-base"></i>
+          <button onclick="openLogModal('CASH_OUT')" class="btn-cta"
+            style="background:linear-gradient(135deg,#FF9100,#E65100);color:#fff;box-shadow:0 4px 20px rgba(255,145,0,.25)">
+            <i data-lucide="arrow-up-right" class="w-5 h-5"></i>LOG CASH-OUT
           </button>
         </div>
-
-        <div class="animate-fade-up delay-4">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-bold text-tx-p">Recent Activity</h2>
-            <span class="text-[11px] text-tx-m font-mono" id="feed-date"></span>
-          </div>
-          <div id="txn-feed" class="flex flex-col gap-2"></div>
-          <div id="feed-empty" class="hidden text-center py-10">
-            <i class="fa-regular fa-folder-open text-3xl text-tx-m mb-3 block"></i>
-            <p class="text-tx-m text-sm">No transactions yet today</p>
-          </div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display font-bold text-sm text-white">LIVE OPERATION STREAM</h2>
+          <span id="dash-date" class="text-[11px] font-medium num" style="color:#666"></span>
+        </div>
+        <div id="stream-list" class="flex flex-col gap-2"></div>
+        <div id="stream-empty" class="hidden text-center py-10">
+          <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3" style="color:#333"></i>
+          <p class="text-sm" style="color:#555">No operations logged today</p>
         </div>
       </section>
 
-      <!-- Reports Page -->
-      <section id="page-reports" class="hidden">
-        <h2 class="text-lg font-bold text-tx-p mb-4">Performance Report</h2>
-        <div class="flex gap-2 mb-5 overflow-x-auto pb-1 -mx-1 px-1" id="period-pills" style="scrollbar-width:none;">
-          <button class="pill pill-inactive" data-period="WEEKLY">Week</button>
-          <button class="pill pill-active" data-period="MONTHLY">Month</button>
-          <button class="pill pill-inactive" data-period="SEQUENCE">Sequence</button>
-          <button class="pill pill-inactive" data-period="SEMESTER">Semester</button>
-          <button class="pill pill-inactive" data-period="ANNUAL">Year</button>
+      <!-- REPORTS VIEW -->
+      <section id="view-reports" class="view">
+        <h2 class="font-display font-bold text-base text-white mb-3">RESULT SLIP CENTER</h2>
+        <div class="flex gap-1.5 mb-4 overflow-x-auto pb-1 -mx-1 px-1"
+          style="scrollbar-width:none;-ms-overflow-style:none">
+          <button class="rtab active" data-period="week" onclick="switchReportTab('week',this)">Week</button>
+          <button class="rtab" data-period="month" onclick="switchReportTab('month',this)">Month</button>
+          <button class="rtab" data-period="sequence" onclick="switchReportTab('sequence',this)">Sequence</button>
+          <button class="rtab" data-period="semester" onclick="switchReportTab('semester',this)">Semester</button>
+          <button class="rtab" data-period="year" onclick="switchReportTab('year',this)">Year</button>
         </div>
-        <p class="text-xs text-tx-m font-mono mb-4" id="period-label"></p>
-
-        <div id="result-slip-card" class="slip-card p-5 mb-5">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] text-tx-m font-bold uppercase tracking-widest">AgentTrack Pro</span>
-            <span class="text-[10px] text-ag-green font-mono font-bold">RESULT SLIP</span>
-          </div>
-          <p class="text-xs text-tx-s font-mono mb-3" id="slip-period-label"></p>
-          <div class="dotted-sep"></div>
-          <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between"><span class="text-tx-s">Gross Volume</span><span class="font-mono font-bold text-tx-p" id="slip-volume">0 FCFA</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Successful</span><span class="font-mono font-bold text-ag-green" id="slip-success">0</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Failed / Disputed</span><span class="font-mono font-bold text-ag-red" id="slip-failed">0</span></div>
-          </div>
-          <div class="dotted-sep"></div>
-          <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between"><span class="text-tx-s">Gross Commission</span><span class="font-mono font-bold text-ag-green" id="slip-commission">0 FCFA</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Deductions / Losses</span><span class="font-mono font-bold text-ag-red" id="slip-deductions">0 FCFA</span></div>
-          </div>
-          <div class="dotted-sep"></div>
-          <div class="space-y-2.5">
-            <div class="flex justify-between items-baseline">
-              <span class="text-tx-s text-sm font-semibold">Net Financial Yield</span>
-              <span class="font-mono font-bold text-xl text-ag-green" id="slip-net">0 FCFA</span>
+        <div id="slip-card" class="slip-card p-4 mb-3">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="text-[10px] font-bold tracking-widest" style="color:var(--accent)">PERFORMANCE
+                SLIP</p>
+              <p id="slip-period-label" class="font-display font-bold text-sm text-white mt-0.5"></p>
             </div>
-            <div class="flex justify-between">
-              <span class="text-tx-m text-xs">Net Profit Margin</span>
-              <span class="font-mono font-bold text-ag-green text-sm" id="slip-margin">0.00%</span>
+            <div class="flex flex-col items-end">
+              <p class="text-[9px] font-semibold" style="color:#666">NET YIELD</p>
+              <p id="slip-net-yield" class="num font-display font-bold text-lg" style="color:var(--gain)">
+                +0</p>
             </div>
           </div>
-          <div class="dotted-sep"></div>
-          <p class="text-[10px] text-tx-m font-mono text-right" id="slip-generated"></p>
-          <button onclick="downloadSlip()" class="btn-press w-full mt-4 py-3 bg-ag-green/10 border border-ag-green/25 rounded-xl text-ag-green font-bold text-sm flex items-center justify-center gap-2">
-            <i class="fa-solid fa-download text-xs"></i> Download Slip
-          </button>
-        </div>
-
-        <div class="card p-4">
-          <h3 class="text-xs font-bold text-tx-s uppercase tracking-wider mb-3">Volume Trend</h3>
-          <div style="height:200px;position:relative;"><canvas id="trend-chart"></canvas></div>
-        </div>
-      </section>
-
-      <!-- Reconciliation Page -->
-      <section id="page-reconcile" class="hidden">
-        <h2 class="text-lg font-bold text-tx-p mb-4">Float Reconciliation</h2>
-        <div class="flex items-center justify-between card px-4 py-3 mb-5">
-          <button onclick="changeReconDate(-1)" class="btn-press w-9 h-9 rounded-lg bg-base-600 flex items-center justify-center text-tx-s" aria-label="Previous day"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-          <span class="font-mono font-bold text-sm text-tx-p" id="recon-date"></span>
-          <button onclick="changeReconDate(1)" class="btn-press w-9 h-9 rounded-lg bg-base-600 flex items-center justify-center text-tx-s" aria-label="Next day"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-        </div>
-
-        <div class="card p-4 mb-3">
-          <div class="flex items-center gap-2 mb-3">
-            <div class="w-6 h-6 rounded-md bg-ag-cyan/15 flex items-center justify-center"><i class="fa-solid fa-money-bill-wave text-ag-cyan text-[10px]"></i></div>
-            <h3 class="text-sm font-bold text-tx-p">Cash Reconciliation</h3>
-          </div>
-          <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between"><span class="text-tx-s">Opening Cash</span><span class="font-mono font-bold" id="recon-open-cash">0 FCFA</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Cash-In Total</span><span class="font-mono font-bold text-ag-green" id="recon-cashin">+0 FCFA</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Cash-Out Total</span><span class="font-mono font-bold text-ag-orange" id="recon-cashout">-0 FCFA</span></div>
-            <div class="dotted-sep"></div>
-            <div class="flex justify-between"><span class="text-tx-s text-xs">Expected Closing</span><span class="font-mono font-bold text-tx-p" id="recon-expected-cash">0 FCFA</span></div>
-            <div class="flex items-center gap-2 mt-2">
-              <label class="text-tx-s text-xs w-24 shrink-0">Actual Closing</label>
-              <input type="text" inputmode="numeric" class="input-field text-sm py-2.5" id="recon-actual-cash" placeholder="0" oninput="calcDiscrepancy()">
+          <div class="grid grid-cols-2 gap-2.5 mb-4">
+            <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+              <p class="text-[9px] font-bold tracking-wider" style="color:#666">TOTAL VOLUME</p>
+              <p id="slip-volume" class="num font-display font-bold text-base text-white mt-1">0</p>
             </div>
-            <div class="flex justify-between items-center mt-1">
-              <span class="text-tx-m text-xs">Discrepancy</span>
-              <span class="font-mono font-bold text-sm" id="recon-disc-cash">0 FCFA</span>
+            <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+              <p class="text-[9px] font-bold tracking-wider" style="color:#666">GROSS COMMISSION</p>
+              <p id="slip-commission" class="num font-display font-bold text-base mt-1" style="color:var(--accent)">0
+              </p>
+            </div>
+            <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+              <p class="text-[9px] font-bold tracking-wider" style="color:#666">LOGGED LOSSES</p>
+              <p id="slip-losses" class="num font-display font-bold text-base mt-1" style="color:var(--loss)">-0</p>
+            </div>
+            <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+              <p class="text-[9px] font-bold tracking-wider" style="color:#666">SUCCESS RATE</p>
+              <div class="flex items-center gap-2 mt-1">
+                <svg width="32" height="32" class="rate-ring">
+                  <circle cx="16" cy="16" r="13" fill="none" stroke="#252525" stroke-width="3" />
+                  <circle id="slip-rate-ring" cx="16" cy="16" r="13" fill="none" stroke="var(--gain)" stroke-width="3"
+                    stroke-linecap="round" stroke-dasharray="81.68" stroke-dashoffset="81.68"
+                    style="transition:stroke-dashoffset .8s ease-out" />
+                </svg>
+                <span id="slip-rate-text" class="num font-display font-bold text-base text-white">0%</span>
+              </div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <p class="text-[10px] font-bold tracking-wider mb-2" style="color:#666">GAINS vs LOSSES</p>
+            <div class="rounded-lg overflow-hidden" style="background:#0D0D0D">
+              <div class="flex h-7">
+                <div id="slip-gain-bar" class="gl-bar" style="background:var(--gain);width:50%"></div>
+                <div id="slip-loss-bar" class="gl-bar" style="background:var(--loss);width:50%"></div>
+              </div>
+              <div class="flex justify-between px-3 py-1.5">
+                <span id="slip-gain-label" class="num text-[10px] font-semibold" style="color:var(--gain)">0</span>
+                <span id="slip-loss-label" class="num text-[10px] font-semibold" style="color:var(--loss)">-0</span>
+              </div>
+            </div>
+          </div>
+          <div class="mb-2">
+            <p class="text-[10px] font-bold tracking-wider mb-2" style="color:#666">NET YIELD TREND</p>
+            <div class="rounded-lg p-2" style="background:#0D0D0D;border:1px solid #1E1E1E;height:180px">
+              <canvas id="trend-chart"></canvas>
             </div>
           </div>
         </div>
-
-        <div class="card p-4 mb-5">
-          <div class="flex items-center gap-2 mb-3">
-            <div class="w-6 h-6 rounded-md bg-ag-green/15 flex items-center justify-center"><i class="fa-solid fa-wallet text-ag-green text-[10px]"></i></div>
-            <h3 class="text-sm font-bold text-tx-p">Float Reconciliation</h3>
-          </div>
-          <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between"><span class="text-tx-s">Opening Float</span><span class="font-mono font-bold" id="recon-open-float">0 FCFA</span></div>
-            <div class="flex justify-between"><span class="text-tx-s">Float-Mix Net</span><span class="font-mono font-bold" id="recon-floatmix">+0 FCFA</span></div>
-            <div class="dotted-sep"></div>
-            <div class="flex justify-between"><span class="text-tx-s text-xs">Expected Closing</span><span class="font-mono font-bold text-tx-p" id="recon-expected-float">0 FCFA</span></div>
-            <div class="flex items-center gap-2 mt-2">
-              <label class="text-tx-s text-xs w-24 shrink-0">Actual Closing</label>
-              <input type="text" inputmode="numeric" class="input-field text-sm py-2.5" id="recon-actual-float" placeholder="0" oninput="calcDiscrepancy()">
-            </div>
-            <div class="flex justify-between items-center mt-1">
-              <span class="text-tx-m text-xs">Discrepancy</span>
-              <span class="font-mono font-bold text-sm" id="recon-disc-float">0 FCFA</span>
-            </div>
-          </div>
-        </div>
-
-        <button onclick="saveReconciliation()" class="btn-press w-full py-4 bg-ag-green text-base-900 font-bold text-sm rounded-2xl mb-5 flex items-center justify-center gap-2">
-          <i class="fa-solid fa-check-circle"></i> Save Reconciliation
+        <button onclick="exportReport()" class="btn-sec flex items-center justify-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>Export Report
         </button>
-        <div id="recon-history"></div>
+      </section>
+
+      <!-- RECONCILIATION VIEW -->
+      <section id="view-reconcile" class="view">
+        <h2 class="font-display font-bold text-base text-white mb-1">END-OF-DAY RECONCILIATION</h2>
+        <p class="text-xs mb-4" style="color:#666">Count physical notes and coins in your drawer</p>
+        <div class="rounded-xl p-4 mb-4" style="background:#151515;border:1px solid #222">
+          <p class="text-[10px] font-bold tracking-wider mb-2" style="color:var(--accent)">NOTES</p>
+          <div id="denom-notes"></div>
+          <p class="text-[10px] font-bold tracking-wider mb-2 mt-3" style="color:var(--accent)">COINS</p>
+          <div id="denom-coins"></div>
+        </div>
+        <div class="rounded-xl p-4 mb-4" style="background:#151515;border:1px solid #222">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold" style="color:#888">Physical Cash Counted</span>
+            <span id="recon-physical" class="num font-display font-bold text-sm text-white">0 XAF</span>
+          </div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold" style="color:#888">Theoretical Cash</span>
+            <span id="recon-theoretical" class="num font-display font-bold text-sm text-white">0 XAF</span>
+          </div>
+          <div class="h-px my-2" style="background:#2A2A2A"></div>
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold" style="color:#ccc">Discrepancy</span>
+            <span id="recon-discrepancy" class="num font-display font-bold text-base text-white">0
+              XAF</span>
+          </div>
+        </div>
+        <button onclick="submitReconciliation()" class="btn-cta" style="background:var(--accent);color:#fff">
+          <i data-lucide="check-circle" class="w-5 h-5"></i>Submit Reconciliation
+        </button>
+        <div class="mt-6">
+          <h3 class="font-display font-bold text-sm text-white mb-3">RECONCILIATION HISTORY</h3>
+          <div id="recon-history" class="flex flex-col gap-2"></div>
+          <div id="recon-hist-empty" class="hidden text-center py-6">
+            <p class="text-xs" style="color:#555">No reconciliations recorded yet</p>
+          </div>
+        </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40 border-t border-base-500 safe-bottom" style="background:rgba(14,20,32,0.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);">
-      <div class="flex items-center justify-around py-2">
-        <button class="nav-item active flex flex-col items-center gap-0.5 px-4 py-1.5" data-page="dashboard" onclick="switchPage('dashboard')" aria-label="Dashboard">
-          <i class="fa-solid fa-chart-line text-lg"></i><span class="text-[10px] font-semibold">Dashboard</span>
-        </button>
-        <button class="nav-item flex flex-col items-center gap-0.5 px-4 py-1.5" data-page="reports" onclick="switchPage('reports')" aria-label="Reports">
-          <i class="fa-solid fa-chart-bar text-lg"></i><span class="text-[10px] font-semibold">Reports</span>
-        </button>
-        <button class="nav-item flex flex-col items-center gap-0.5 px-4 py-1.5" data-page="reconcile" onclick="switchPage('reconcile')" aria-label="Reconcile">
-          <i class="fa-solid fa-scale-balanced text-lg"></i><span class="text-[10px] font-semibold">Reconcile</span>
-        </button>
-      </div>
+    <!-- BOTTOM NAV -->
+    <nav
+      class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 flex items-center justify-around py-1.5 pb-2"
+      style="background:linear-gradient(180deg,rgba(10,10,10,.85),#0A0A0A);border-top:1px solid #1A1A1A;backdrop-filter:blur(12px)">
+      <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard',this)"
+        aria-label="Dashboard">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>Dashboard
+      </button>
+      <button class="nav-btn" data-view="reports" onclick="switchView('reports',this)" aria-label="Reports">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>Reports
+      </button>
+      <button class="nav-btn" data-view="reconcile" onclick="switchView('reconcile',this)" aria-label="Reconcile">
+        <i data-lucide="calculator" class="w-5 h-5"></i>Reconcile
+      </button>
     </nav>
-  </div>
 
-  <!-- Transaction Modal -->
-  <div id="txn-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
-    <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
-    <div class="modal-sheet absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto safe-bottom" id="modal-sheet">
-      <div class="max-w-[430px] mx-auto">
-        <div class="flex justify-center pt-3 pb-1"><div class="w-10 h-1 rounded-full bg-base-500"></div></div>
-        <div class="px-5 pb-8">
-          <div class="flex items-center justify-between mb-5">
-            <h2 class="text-lg font-bold text-tx-p" id="modal-title">New Cash-In</h2>
-            <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-base-600 flex items-center justify-center text-tx-m" aria-label="Close"><i class="fa-solid fa-xmark text-sm"></i></button>
-          </div>
-          
-          <div class="grid grid-cols-4 gap-2 mb-5" id="type-selector">
-            <button class="btn-press type-btn flex flex-col items-center gap-1.5 py-3 rounded-xl border-2" data-type="Cash-In" style="border-color:#00E676; background:rgba(0,230,118,0.1);">
-              <i class="fa-solid fa-arrow-down" style="color:#00E676"></i><span class="text-[10px] font-bold" style="color:#00E676">Cash-In</span>
-            </button>
-            <button class="btn-press type-btn flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 border-base-500 bg-base-600" data-type="Cash-Out">
-              <i class="fa-solid fa-arrow-up text-ag-orange"></i><span class="text-[10px] font-bold text-tx-m">Cash-Out</span>
-            </button>
-            <button class="btn-press type-btn flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 border-base-500 bg-base-600" data-type="Bill-Pay">
-              <i class="fa-solid fa-file-invoice text-ag-cyan"></i><span class="text-[10px] font-bold text-tx-m">Bill-Pay</span>
-            </button>
-            <button class="btn-press type-btn flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 border-base-500 bg-base-600" data-type="Float-Mix">
-              <i class="fa-solid fa-shuffle text-tx-m"></i><span class="text-[10px] font-bold text-tx-m">Float-Mix</span>
-            </button>
-          </div>
-
-          <div class="mb-4">
-            <label class="text-xs text-tx-m font-semibold uppercase tracking-wider mb-2 block">Amount (FCFA)</label>
-            <div class="relative">
-              <input type="text" inputmode="numeric" id="txn-amount" class="input-field text-xl font-bold pr-20" placeholder="0" oninput="onAmountInput(this)" autocomplete="off">
-              <span class="absolute right-4 top-1/2 -translate-y-1/2 text-tx-m text-sm font-mono">FCFA</span>
-            </div>
-            <p id="amount-error" class="text-ag-red text-xs mt-1 hidden"></p>
-          </div>
-
-          <div id="commission-preview" class="card p-3.5 mb-4 flex items-center justify-between" style="background:linear-gradient(135deg,rgba(0,230,118,0.08),rgba(0,230,118,0.02));border-color:rgba(0,230,118,0.2);">
-            <div>
-              <p class="text-[10px] text-tx-m uppercase tracking-wider font-semibold">Estimated Commission</p>
-              <p class="font-mono font-bold text-lg text-ag-green" id="preview-commission">0 FCFA</p>
-            </div>
-            <div class="text-right">
-              <p class="text-[10px] text-tx-m uppercase tracking-wider font-semibold">Rate</p>
-              <p class="font-mono font-bold text-sm text-tx-p" id="preview-rate">1.0%</p>
-            </div>
-          </div>
-
-          <div class="mb-4">
-            <label class="text-xs text-tx-m font-semibold uppercase tracking-wider mb-2 block">Customer Phone</label>
-            <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-tx-m text-sm font-mono">+237</span>
-              <input type="tel" id="txn-phone" class="input-field pl-16" placeholder="6XX XXX XXX" maxlength="14" oninput="formatPhoneInput(this)" autocomplete="off">
-            </div>
-            <p id="phone-error" class="text-ag-red text-xs mt-1 hidden"></p>
-          </div>
-
-          <div class="mb-6">
-            <label class="text-xs text-tx-m font-semibold uppercase tracking-wider mb-2 block">Orange Transaction ID</label>
-            <input type="text" id="txn-txid" class="input-field" placeholder="OM1234567890" maxlength="20" autocomplete="off" style="text-transform:uppercase;">
-            <p id="txid-error" class="text-ag-red text-xs mt-1 hidden"></p>
-          </div>
-
-          <button onclick="submitTransaction()" id="submit-btn" class="btn-press w-full py-4 bg-ag-green text-base-900 font-bold text-sm rounded-2xl flex items-center justify-center gap-2">
-            <i class="fa-solid fa-check"></i> Record Transaction
+    <!-- PROFILE MODAL -->
+    <div id="modal-profile" class="modal-overlay" onclick="if(event.target===this)closeProfile()">
+      <div class="modal-sheet" style="max-height:88vh">
+        <div class="sticky top-0 z-10 flex items-center justify-between px-5 pt-4 pb-3"
+          style="background:#151515;border-bottom:1px solid #222">
+          <h3 id="profile-modal-title" class="font-display font-bold text-lg text-white">Profile</h3>
+          <button onclick="closeProfile()" class="w-8 h-8 rounded-full flex items-center justify-center"
+            style="background:#252525" aria-label="Close">
+            <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
           </button>
         </div>
+        <div id="profile-content" class="p-5"></div>
+      </div>
+    </div>
+
+    <!-- LOG MODAL -->
+    <div id="modal-log" class="modal-overlay" onclick="if(event.target===this)closeLogModal()">
+      <div class="modal-sheet p-5">
+        <div class="flex items-center justify-between mb-5">
+          <h3 id="log-modal-title" class="font-display font-bold text-lg text-white"></h3>
+          <button onclick="closeLogModal()" class="w-8 h-8 rounded-full flex items-center justify-center"
+            style="background:#252525" aria-label="Close">
+            <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
+          </button>
+        </div>
+        <form id="log-form" onsubmit="handleLogSubmit(event)" novalidate>
+          <input type="hidden" id="log-type">
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">AMOUNT
+              (XAF)</label>
+            <input id="log-amount" type="text" inputmode="numeric" class="field-input" placeholder="e.g. 10000"
+              autocomplete="off">
+            <p id="err-amount" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+          </div>
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CUSTOMER
+              PHONE (9 digits)</label>
+            <input id="log-phone" type="tel" inputmode="numeric" class="field-input" placeholder="e.g. 690123456"
+              maxlength="9" autocomplete="off">
+            <p id="err-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+          </div>
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">TRANSACTION
+              ID</label>
+            <input id="log-txid" type="text" class="field-input" placeholder="e.g. OM2025010112345" autocomplete="off">
+            <p id="err-txid" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+          </div>
+          <div class="rounded-lg p-3 mb-5 flex items-center justify-between"
+            style="background:#0D0D0D;border:1px solid #1E1E1E">
+            <span class="text-[11px] font-semibold" style="color:#888">Estimated Agent Commission</span>
+            <span id="log-commission-preview" class="num font-display font-bold text-sm" style="color:var(--gain)">0
+              XAF</span>
+          </div>
+          <button type="submit" class="btn-cta" style="background:var(--accent);color:#fff">
+            <i data-lucide="check" class="w-5 h-5"></i>Confirm Transaction
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- DISCREPANCY ALERT MODAL -->
+    <div id="modal-discrepancy" class="modal-overlay center" style="display:none">
+      <div class="modal-sheet p-5 text-center">
+        <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+          style="background:rgba(255,23,68,.12)">
+          <i data-lucide="alert-triangle" class="w-7 h-7" style="color:var(--loss)"></i>
+        </div>
+        <h3 class="font-display font-bold text-lg text-white mb-2">Negative Discrepancy Detected</h3>
+        <p class="text-sm mb-1" style="color:#aaa">Your physical cash is short by:</p>
+        <p id="disc-amount" class="num font-display font-bold text-2xl mb-4" style="color:var(--loss)"></p>
+        <p class="text-xs mb-5" style="color:#777">You can approve this variance as an operational loss, or
+          re-count your cash drawer before submitting.</p>
+        <div class="flex flex-col gap-2.5">
+          <button onclick="approveLoss()" class="btn-cta" style="background:var(--loss);color:#fff">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>Approve as Loss
+          </button>
+          <button onclick="closeDiscModal()" class="btn-sec">Re-count Cash Drawer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="modal-settings" class="modal-overlay" onclick="if(event.target===this)closeSettings()">
+      <div class="modal-sheet p-5">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-display font-bold text-lg text-white">Daily Configuration</h3>
+          <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center"
+            style="background:#252525" aria-label="Close">
+            <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
+          </button>
+        </div>
+        <div class="mb-4">
+          <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">OPENING DIGITAL
+            FLOAT (XAF)</label>
+          <input id="set-digital" type="text" inputmode="numeric" class="field-input" placeholder="e.g. 200000">
+        </div>
+        <div class="mb-5">
+          <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">OPENING PHYSICAL
+            CASH (XAF)</label>
+          <input id="set-physical" type="text" inputmode="numeric" class="field-input" placeholder="e.g. 200000">
+        </div>
+        <button onclick="saveSettings()" class="btn-cta" style="background:var(--accent);color:#fff">
+          <i data-lucide="save" class="w-5 h-5"></i>Save Configuration
+        </button>
       </div>
     </div>
   </div>
 
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col items-center gap-2 w-full max-w-md px-4">
+  </div>
+
   <script>
-    /* CONFIGURATION */
-    const COMMISSION_RATES = { 'Cash-In': 0.01, 'Cash-Out': 0.02, 'Bill-Pay': 0.01, 'Float-Mix': 0 };
-    const PHONE_REGEX = /^(\+237|237)?\s*([6]\d{2}\s?\d{3}\s?\d{3})$/;
-    const TXID_REGEX = /^[A-Za-z0-9]{6,20}$/;
-    const STORAGE_KEYS = { TXN: 'at_txn', BAL: 'at_bal', INIT: 'at_init' };
+    // ============================================================
+    // UTILITIES
+    // ============================================================
+    function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16) }) }
+    function fmtXAF(n) { const a = Math.abs(Math.round(n)), s = a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : (n > 0 ? '+' : '')) + s + ' XAF' }
+    function fmtShort(n) { const a = Math.abs(Math.round(n)), s = a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : (n > 0 ? '+' : '')) + s }
+    function fmtTime(d) { return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }
+    function fmtDate(d) { return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }
+    function dayRange(d) { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate()), e = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999); return { start: s, end: e } }
+    function getInitials(n) { return n.split(' ').map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '??' }
+    const AVATAR_GRADS = [['#FF6B00', '#CC5500'], ['#00C853', '#009624'], ['#2979FF', '#1565C0'], ['#FF1744', '#C62828'], ['#AA00FF', '#7B1FA2'], ['#00BCD4', '#00838F'], ['#FFD600', '#F9A825'], ['#FF6D00', '#E65100'], ['#76FF03', '#64DD17'], ['#F50057', '#C51162']];
+    function avatarGrad(id) { let h = 0; for (let i = 0; i < id.length; i++)h = id.charCodeAt(i) + ((h << 5) - h); return AVATAR_GRADS[Math.abs(h) % AVATAR_GRADS.length] }
+    function avatarStyle(id) { const g = avatarGrad(id); return `background:linear-gradient(135deg,${g[0]},${g[1]})` }
 
-    /* STATE */
-    let state = {
-      currentPage: 'dashboard', selectedPeriod: 'MONTHLY', modalType: 'Cash-In',
-      reconDate: new Date(), transactions: [], balances: [], chartInstance: null
+    // ============================================================
+    // AGENT MANAGEMENT
+    // ============================================================
+    const AGENT_LIST_KEY = 'om_agents_list';
+    const ACTIVE_AGENT_KEY = 'om_active_agent_id';
+
+    function getAgents() { try { return JSON.parse(localStorage.getItem(AGENT_LIST_KEY)) || [] } catch { return [] } }
+    function saveAgents(a) { localStorage.setItem(AGENT_LIST_KEY, JSON.stringify(a)) }
+    function getActiveId() { return localStorage.getItem(ACTIVE_AGENT_KEY) || null }
+    function setActiveId(id) { if (id) localStorage.setItem(ACTIVE_AGENT_KEY, id); else localStorage.removeItem(ACTIVE_AGENT_KEY) }
+    function getActiveAgent() { const id = getActiveId(); if (!id) return null; return getAgents().find(a => a.id === id) || null }
+
+    function createAgentProfile(data) {
+      const agents = getAgents();
+      const agent = { id: uuid(), name: data.name, phone: data.phone, pin: data.pin, createdAt: new Date().toISOString() };
+      agents.push(agent); saveAgents(agents);
+      // Initialize agent-scoped config
+      saveAgentConfig(agent.id, { openingDigitalFloat: 200000, openingPhysicalCash: 200000 });
+      return agent;
+    }
+    function updateAgentProfile(id, data) {
+      const agents = getAgents();
+      const idx = agents.findIndex(a => a.id === id);
+      if (idx === -1) return; Object.assign(agents[idx], data); saveAgents(agents);
+    }
+
+    // ============================================================
+    // AGENT-SCOPED DATA LAYER
+    // ============================================================
+    function ak(agentId, key) { return 'om_' + agentId + '_' + key }
+    function loadTx() { const id = getActiveId(); if (!id) return []; try { return JSON.parse(localStorage.getItem(ak(id, 'tx'))) || [] } catch { return [] } }
+    function saveTx(d) { const id = getActiveId(); if (id) localStorage.setItem(ak(id, 'tx'), JSON.stringify(d)) }
+    function loadRecon() { const id = getActiveId(); if (!id) return []; try { return JSON.parse(localStorage.getItem(ak(id, 'recon'))) || [] } catch { return [] } }
+    function saveRecon(d) { const id = getActiveId(); if (id) localStorage.setItem(ak(id, 'recon'), JSON.stringify(d)) }
+    function loadAgentConfig(agentId) { try { const c = JSON.parse(localStorage.getItem(ak(agentId || getActiveId(), 'cfg'))); return c || { openingDigitalFloat: 200000, openingPhysicalCash: 200000 } } catch { return { openingDigitalFloat: 200000, openingPhysicalCash: 200000 } } }
+    function saveAgentConfig(agentId, cfg) { localStorage.setItem(ak(agentId, 'cfg'), JSON.stringify(cfg)) }
+
+    function createTransaction(data) {
+      const tx = { id: uuid(), timestamp: new Date().toISOString(), type: data.type, gross_amount: data.gross_amount, customer_reference: data.customer_reference, external_tx_id: data.external_tx_id, computed_commission: data.computed_commission, status: data.status || 'SUCCESSFUL', operational_loss: data.operational_loss || 0 };
+      const all = loadTx(); all.unshift(tx); saveTx(all); return tx;
+    }
+    function createReconciliation(data) {
+      const rec = { reconciliation_id: uuid(), date: new Date().toISOString(), theoretical_cash: data.theoretical_cash, physical_cash_input: data.physical_cash_input, discrepancy: data.discrepancy, is_balanced: data.discrepancy === 0 };
+      const all = loadRecon(); all.unshift(rec); saveRecon(all); return rec;
+    }
+
+    // ============================================================
+    // COMMISSION ENGINE
+    // ============================================================
+    const COMMISSION_BRACKETS = {
+      CASH_IN: [{ min: 1, max: 5000, rate: 0.010 }, { min: 5001, max: 10000, rate: 0.008 }, { min: 10001, max: 50000, rate: 0.006 }, { min: 50001, max: 100000, rate: 0.004 }, { min: 100001, max: 200000, rate: 0.002 }, { min: 200001, max: Infinity, flat: 400 }],
+      CASH_OUT: [{ min: 1, max: 5000, rate: 0.008 }, { min: 5001, max: 10000, rate: 0.006 }, { min: 10001, max: 50000, rate: 0.005 }, { min: 50001, max: 100000, rate: 0.003 }, { min: 100001, max: Infinity, flat: 300 }],
+      BILL_PAYMENT: { flat: 100 }, FLOAT_ADJUSTMENT: { flat: 0 }
     };
+    function calculateCommission(type, amount) {
+      if (amount <= 0) return 0;
+      if (type === 'BILL_PAYMENT') return COMMISSION_BRACKETS.BILL_PAYMENT.flat;
+      if (type === 'FLOAT_ADJUSTMENT') return 0;
+      const b = COMMISSION_BRACKETS[type]; if (!b) return 0;
+      for (const br of b) { if (br.flat !== undefined && amount >= br.min) return br.flat; if (amount >= br.min && amount <= br.max) return Math.round(amount * br.rate) }
+      return 0;
+    }
 
-    /* UTILITIES */
-    function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }); }
-    function formatFCFA(n) { const abs = Math.abs(Math.round(n)); const f = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (n < 0 ? '-' : '') + f + ' FCFA'; }
-    function formatFCFAShort(n) { const abs = Math.abs(Math.round(n)); if (abs >= 1000000) return (n < 0 ? '-' : '') + (abs / 1000000).toFixed(1).replace('.', ',') + 'M'; if (abs >= 1000) return (n < 0 ? '-' : '') + (abs / 1000).toFixed(0) + 'K'; return formatFCFA(n); }
-    function parseAmount(str) { return parseInt((str || '').replace(/\s/g, ''), 10) || 0; }
-    function calcCommission(type, amount, status) { if (status !== 'Success') return 0; return Math.round(amount * (COMMISSION_RATES[type] || 0)); }
-    function timeStr(iso) { const d = new Date(iso); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); }
-    function dateStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    function dateLabel(d) { const days = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam']; const months = ['Jan','Fev','Mar','Avr','Mai','Jun','Jul','Aou','Sep','Oct','Nov','Dec']; return days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()]; }
-    function monthLabel(d) { const months = ['Janvier','Fevrier','Mars','Avril','Mai','Juin','Juillet','Aout','Septembre','Octobre','Novembre','Decembre']; return months[d.getMonth()] + ' ' + d.getFullYear(); }
-    function maskPhone(p) { const c = p.replace(/\s/g, ''); if (c.length >= 9) return c.slice(0, 3) + ' *** ' + c.slice(6); return p; }
-    function greeting() { const h = new Date().getHours(); if (h < 12) return 'Good Morning'; if (h < 17) return 'Good Afternoon'; return 'Good Evening'; }
-
-    /* STORAGE */
-    function loadTransactions() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.TXN)) || []; } catch { return []; } }
-    function saveTransactions() { try { localStorage.setItem(STORAGE_KEYS.TXN, JSON.stringify(state.transactions)); } catch {} }
-    function loadBalances() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.BAL)) || []; } catch { return []; } }
-    function saveBalances() { try { localStorage.setItem(STORAGE_KEYS.BAL, JSON.stringify(state.balances)); } catch {} }
-    function addTransaction(txn) { state.transactions.unshift(txn); saveTransactions(); updateSyncBadge(); }
-
-    /* SEED DATA */
-    function generateSeedData() {
-      const txns = []; const types = ['Cash-In','Cash-In','Cash-In','Cash-Out','Cash-Out','Cash-Out','Bill-Pay','Bill-Pay','Float-Mix'];
-      const statusPool = ['Success','Success','Success','Success','Success','Success','Success','Success','Failed','Disputed'];
-      const now = new Date();
-      for (let i = 0; i < 180; i++) {
-        const daysAgo = Math.floor(Math.pow(Math.random(), 0.7) * 30);
-        const d = new Date(now); d.setDate(d.getDate() - daysAgo);
-        d.setHours(7 + Math.floor(Math.random() * 12), Math.floor(Math.random() * 60), Math.floor(Math.random() * 60));
-        const type = types[Math.floor(Math.random() * types.length)];
-        let amount;
-        switch (type) { case 'Cash-In': amount = (Math.floor(Math.random() * 50) + 1) * 1000; break; case 'Cash-Out': amount = (Math.floor(Math.random() * 80) + 5) * 1000; break; case 'Bill-Pay': amount = (Math.floor(Math.random() * 30) + 1) * 500; break; case 'Float-Mix': amount = (Math.floor(Math.random() * 200) + 50) * 1000; break; }
-        const status = statusPool[Math.floor(Math.random() * statusPool.length)];
-        txns.push({ id: uuid(), timestamp: d.toISOString(), type, amount, customer_phone: '6' + String(Math.floor(Math.random() * 900000000) + 100000000), transaction_id: 'OM' + String(Math.floor(Math.random() * 9000000000) + 1000000000), estimated_commission: calcCommission(type, amount, status), status, synced: true });
+    // ============================================================
+    // REPORT ENGINE
+    // ============================================================
+    function getPeriodRange(p, ref) {
+      const d = ref || new Date(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+      switch (p) {
+        case 'week': { const dow = d.getDay(), mon = new Date(y, m, day - (dow === 0 ? 6 : dow - 1)), sun = new Date(mon); sun.setDate(mon.getDate() + 6); sun.setHours(23, 59, 59, 999); return { start: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()), end: sun, label: fmtDate(mon) + ' — ' + fmtDate(sun) } }
+        case 'month': { return { start: new Date(y, m, 1), end: new Date(y, m + 1, 0, 23, 59, 59, 999), label: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) } }
+        case 'sequence': { const ys = new Date(y, 0, 1), doy = Math.floor((d - ys) / 864e5), si = Math.floor(doy / 42), ss = new Date(y, 0, 1 + si * 42), se = new Date(y, 0, 1 + (si + 1) * 42 - 1, 23, 59, 59, 999); return { start: ss, end: se, label: 'Sequence ' + (si + 1) + ' — ' + fmtDate(ss) + ' to ' + fmtDate(se) } }
+        case 'semester': { const s = m < 6 ? 1 : 2; return { start: new Date(y, s === 1 ? 0 : 6, 1), end: new Date(y, s === 1 ? 5 : 11, s === 1 ? 30 : 31, 23, 59, 59, 999), label: 'Semester ' + s + ' — ' + fmtDate(new Date(y, s === 1 ? 0 : 6, 1)) + ' to ' + fmtDate(new Date(y, s === 1 ? 5 : 11, s === 1 ? 30 : 31)) } }
+        case 'year': { return { start: new Date(y, 0, 1), end: new Date(y, 11, 31, 23, 59, 59, 999), label: 'Year ' + y } }
       }
-      return txns.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     }
-    function generateSeedBalances() {
-      const bals = []; const now = new Date();
-      for (let i = 1; i <= 14; i++) {
-        const d = new Date(now); d.setDate(d.getDate() - i);
-        const openCash = 100000 + Math.floor(Math.random() * 200000);
-        const cashIn = 200000 + Math.floor(Math.random() * 300000); const cashOut = 150000 + Math.floor(Math.random() * 250000);
-        const openFloat = 300000 + Math.floor(Math.random() * 200000); const floatMix = (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 100000);
-        bals.push({ date: dateStr(d), opening_cash: openCash, opening_float: openFloat, closing_cash: openCash + cashIn - cashOut, closing_float: openFloat + floatMix, discrepancy_cash: Math.floor(Math.random() * 600) - 300, discrepancy_float: Math.floor(Math.random() * 400) - 200 });
+    function aggregateTransactions(s, e) {
+      const txs = loadTx(), recs = loadRecon(); let tv = 0, gc = 0, ll = 0, tt = 0, st = 0;
+      for (const tx of txs) { const td = new Date(tx.timestamp); if (td >= s && td <= e) { tt++; if (tx.status === 'SUCCESSFUL') { st++; tv += tx.gross_amount; gc += tx.computed_commission } ll += tx.operational_loss || 0 } }
+      for (const r of recs) { const rd = new Date(r.date); if (rd >= s && rd <= e && r.discrepancy < 0) ll += Math.abs(r.discrepancy) }
+      return { totalVolume: tv, grossCommissions: Math.round(gc), loggedLosses: Math.round(ll), netYield: Math.round(gc - ll), totalTx: tt, successTx: st };
+    }
+    function getDailyTrendData(p, ref) {
+      const range = getPeriodRange(p, ref), txs = loadTx(), recs = loadRecon(), labels = [], data = [];
+      const cur = new Date(range.start);
+      while (cur <= range.end) {
+        const ds = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()), de = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 23, 59, 59, 999);
+        let dc = 0, dl = 0;
+        for (const tx of txs) { const td = new Date(tx.timestamp); if (td >= ds && td <= de && tx.status === 'SUCCESSFUL') { dc += tx.computed_commission; dl += tx.operational_loss || 0 } }
+        for (const r of recs) { const rd = new Date(r.date); if (rd >= ds && rd <= de && r.discrepancy < 0) dl += Math.abs(r.discrepancy) }
+        if (p === 'semester' || p === 'year') { if (cur.getDay() === 1 || cur.getTime() === range.start.getTime()) { labels.push(cur.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })); data.push(Math.round(dc - dl)) } else if (data.length > 0) data[data.length - 1] += Math.round(dc - dl) }
+        else { labels.push(cur.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })); data.push(Math.round(dc - dl)) }
+        cur.setDate(cur.getDate() + 1);
       }
-      return bals;
+      return { labels, data };
     }
 
-    /* TOAST */
-    function toast(message, type = 'success') {
-      const c = document.getElementById('toast-container'); const el = document.createElement('div');
-      const colors = { success: 'bg-ag-green/15 border border-ag-green/30 text-ag-green', error: 'bg-ag-red/15 border border-ag-red/30 text-ag-red', info: 'bg-ag-cyan/15 border border-ag-cyan/30 text-ag-cyan' };
-      el.className = `toast pointer-events-auto ${colors[type]}`; el.textContent = message; c.appendChild(el);
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 3200);
+    // ============================================================
+    // LOGIN GATE & PIN
+    // ============================================================
+    let pinTargetAgentId = null;
+
+    function renderLoginGate() {
+      const agents = getAgents(), el = document.getElementById('login-content');
+      if (agents.length === 0) { el.innerHTML = renderCreateAgentForm('gate'); lucide.createIcons(); return }
+      el.innerHTML = `
+        <p class="text-xs font-semibold tracking-wider mb-3" style="color:#888">SELECT YOUR PROFILE</p>
+        <div class="flex flex-col gap-2.5 mb-4">${agents.map(a => `
+            <div class="agent-card-login" onclick="requestPinLogin('${a.id}')">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0" style="${avatarStyle(a.id)}">${getInitials(a.name)}</div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-display font-bold text-sm text-white truncate">${a.name}</p>
+                    <p class="num text-xs" style="color:#888">${a.phone}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 flex-shrink-0" style="color:#444"></i>
+            </div>`).join('')}
+        </div>
+        <button onclick="showGateCreateForm()" class="btn-sec flex items-center justify-center gap-2 text-sm" style="padding:12px">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>Create New Agent Profile
+        </button>`;
+      lucide.createIcons();
+    }
+    function showGateCreateForm() { document.getElementById('login-content').innerHTML = renderCreateAgentForm('gate'); lucide.createIcons() }
+
+    function renderCreateAgentForm(ctx) {
+      return `
+        <p class="text-xs font-semibold tracking-wider mb-3" style="color:#888">${ctx === 'gate' ? 'CREATE YOUR PROFILE' : 'NEW AGENT PROFILE'}</p>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">FULL NAME</label>
+            <input id="ca-name" type="text" class="field-input" placeholder="e.g. Jean Kamga" autocomplete="off" style="font-family:'DM Sans',sans-serif">
+            <p id="err-ca-name" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">PHONE NUMBER (9 digits)</label>
+            <input id="ca-phone" type="tel" inputmode="numeric" class="field-input" placeholder="e.g. 690123456" maxlength="9" autocomplete="off">
+            <p id="err-ca-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">4-DIGIT PIN</label>
+            <input id="ca-pin" type="tel" inputmode="numeric" class="field-input" placeholder="e.g. 1234" maxlength="4" autocomplete="off">
+            <p id="err-ca-pin" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-5">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CONFIRM PIN</label>
+            <input id="ca-pin2" type="tel" inputmode="numeric" class="field-input" placeholder="Re-enter PIN" maxlength="4" autocomplete="off">
+            <p id="err-ca-pin2" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        ${ctx === 'gate' ? `<button onclick="handleCreateAgentGate()" class="btn-cta" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Create & Start</button>`
+          : `<div class="flex gap-2.5"><button onclick="handleCreateAgentProfile()" class="btn-cta flex-1" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Create</button><button onclick="renderProfileView()" class="btn-sec flex-1">Cancel</button></div>`}`;
     }
 
-    /* SYNC */
-    function updateSyncBadge() {
-      const pending = state.transactions.filter(t => !t.synced).length; const badge = document.getElementById('sync-badge');
-      if (pending > 0) { badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-ag-orange" style="animation:dotPulse 1.5s infinite"></span><span class="text-ag-orange">${pending} pending</span>`; }
-      else if (navigator.onLine) { badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-ag-green" style="animation:dotPulse 2s infinite"></span><span class="text-tx-s">Synced</span>`; }
-      else { badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-ag-red"></span><span class="text-ag-red">Offline</span>`; }
-    }
-    function simulateSync() { if (navigator.onLine) { state.transactions.forEach(t => { if (!t.synced) t.synced = true; }); saveTransactions(); updateSyncBadge(); } }
+    function clearCAErrors() { ['ca-name', 'ca-phone', 'ca-pin', 'ca-pin2'].forEach(f => { const e = document.getElementById('err-' + f); const i = document.getElementById(f); if (e) { e.textContent = ''; e.classList.add('hidden') } if (i) i.classList.remove('err') }) }
+    function showCAErr(f, m) { const e = document.getElementById('err-' + f); const i = document.getElementById(f); if (i) i.classList.add('err'); if (e) { e.textContent = m; e.classList.remove('hidden') } }
 
-    /* NAVIGATION */
-    function switchPage(page) {
-      state.currentPage = page;
-      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
-      document.getElementById('page-' + page).classList.remove('hidden');
-      document.querySelectorAll('.nav-item').forEach(n => { n.classList.toggle('active', n.dataset.page === page); });
-      if (page === 'dashboard') renderDashboard(); if (page === 'reports') renderReports(); if (page === 'reconcile') renderReconciliation();
-      document.getElementById('main-content').scrollTop = 0;
+    function validateCreateAgent() {
+      clearCAErrors(); let ok = true;
+      const name = document.getElementById('ca-name').value.trim();
+      const phone = document.getElementById('ca-phone').value.trim();
+      const pin = document.getElementById('ca-pin').value.trim();
+      const pin2 = document.getElementById('ca-pin2').value.trim();
+      if (!name || name.length < 2) { showCAErr('ca-name', 'Enter a valid name (at least 2 characters).'); ok = false }
+      if (!/^\d{9}$/.test(phone)) { showCAErr('ca-phone', 'Phone must be exactly 9 digits.'); ok = false }
+      if (!/^\d{4}$/.test(pin)) { showCAErr('ca-pin', 'PIN must be exactly 4 digits.'); ok = false }
+      if (pin !== pin2) { showCAErr('ca-pin2', 'PINs do not match.'); ok = false }
+      return ok ? { name, phone, pin } : null;
     }
 
-    /* DASHBOARD */
-    function getTodayTxns() { const today = dateStr(new Date()); return state.transactions.filter(t => dateStr(new Date(t.timestamp)) === today); }
+    function handleCreateAgentGate() {
+      const data = validateCreateAgent(); if (!data) return;
+      const agent = createAgentProfile(data);
+      setActiveId(agent.id);
+      seedAgentData(agent.id);
+      hideLoginGate();
+      initApp();
+      showToast('success', 'Welcome, ' + agent.name + '!');
+    }
+
+    function handleCreateAgentProfile() {
+      const data = validateCreateAgent(); if (!data) return;
+      const agent = createAgentProfile(data);
+      seedAgentData(agent.id);
+      showToast('success', 'Agent "' + agent.name + '" created. Switch to their profile to use it.');
+      renderProfileView();
+    }
+
+    function requestPinLogin(agentId) {
+      pinTargetAgentId = agentId;
+      const agent = getAgents().find(a => a.id === agentId); if (!agent) return;
+      document.getElementById('pin-agent-name').textContent = agent.name;
+      document.getElementById('pin-avatar-text').textContent = getInitials(agent.name);
+      document.getElementById('pin-avatar-circle').style.cssText = avatarStyle(agent.id);
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.querySelectorAll('#pin-dots .pin-dot').forEach(d => { d.classList.remove('filled') });
+      document.getElementById('modal-pin').style.display = 'flex';
+      setTimeout(() => document.getElementById('pin-input').focus(), 200);
+      lucide.createIcons();
+    }
+    function closePinModal() { document.getElementById('modal-pin').style.display = 'none'; pinTargetAgentId = null }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const pi = document.getElementById('pin-input');
+      if (!pi) return;
+      pi.addEventListener('input', () => {
+        const v = pi.value.replace(/[^0-9]/g, '').slice(0, 4);
+        pi.value = v;
+        document.querySelectorAll('#pin-dots .pin-dot').forEach((d, i) => {
+          i < v.length ? d.classList.add('filled') : d.classList.remove('filled');
+        });
+        document.getElementById('pin-error').classList.add('hidden');
+        if (v.length === 4) setTimeout(() => verifyPin(v), 250);
+      });
+    });
+
+    function verifyPin(pin) {
+      const agent = getAgents().find(a => a.id === pinTargetAgentId);
+      if (!agent) { closePinModal(); return }
+      if (agent.pin !== pin) {
+        document.getElementById('pin-error').textContent = 'Incorrect PIN. Try again.';
+        document.getElementById('pin-error').classList.remove('hidden');
+        document.getElementById('pin-input').value = '';
+        document.querySelectorAll('#pin-dots .pin-dot').forEach(d => d.classList.remove('filled'));
+        setTimeout(() => document.getElementById('pin-input').focus(), 100);
+        return;
+      }
+      closePinModal();
+      setActiveId(agent.id);
+      seedAgentData(agent.id);
+      hideLoginGate();
+      initApp();
+      showToast('success', 'Welcome back, ' + agent.name + '!');
+    }
+
+    function hideLoginGate() {
+      const g = document.getElementById('login-gate');
+      g.classList.add('gate-exit');
+      setTimeout(() => { g.style.display = 'none'; g.classList.remove('gate-exit') }, 350);
+    }
+    function showLoginGate() {
+      const g = document.getElementById('login-gate');
+      g.style.display = 'flex'; g.classList.add('gate-enter');
+      renderLoginGate();
+      setTimeout(() => g.classList.remove('gate-enter'), 400);
+      lucide.createIcons();
+    }
+    function handleLogout() {
+      closeProfile();
+      setActiveId(null);
+      currentView = 'dashboard';
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-dashboard').classList.add('active');
+      document.querySelector('.nav-btn[data-view="dashboard"]').classList.add('active');
+      showLoginGate();
+    }
+
+    // ============================================================
+    // PROFILE MODAL
+    // ============================================================
+    let profileMode = 'view';
+
+    function openProfile() { profileMode = 'view'; renderProfileContent(); document.getElementById('modal-profile').classList.add('open'); lucide.createIcons() }
+    function closeProfile() { document.getElementById('modal-profile').classList.remove('open') }
+
+    function renderProfileContent() {
+      const el = document.getElementById('profile-content'), title = document.getElementById('profile-modal-title');
+      switch (profileMode) {
+        case 'view': title.textContent = 'My Profile'; el.innerHTML = profileViewHTML(); break;
+        case 'edit': title.textContent = 'Edit Profile'; el.innerHTML = profileEditHTML(); break;
+        case 'switch': title.textContent = 'Switch Agent'; el.innerHTML = profileSwitchHTML(); break;
+        case 'create': title.textContent = 'New Agent'; el.innerHTML = renderCreateAgentForm('profile'); break;
+      }
+      lucide.createIcons();
+    }
+    function renderProfileView() { profileMode = 'view'; renderProfileContent() }
+
+    function profileViewHTML() {
+      const a = getActiveAgent(); if (!a) return '<p style="color:#888">No agent selected.</p>';
+      const cfg = loadAgentConfig(a.id);
+      const txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+      const todayCount = txs.filter(t => { const d = new Date(t.timestamp); return d >= s && d <= e }).length;
+      const created = new Date(a.createdAt);
+      return `
+        <div class="flex flex-col items-center mb-5">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center font-display font-bold text-2xl text-white mb-3" style="${avatarStyle(a.id)};box-shadow:0 8px 24px rgba(0,0,0,.4)">${getInitials(a.name)}</div>
+            <p class="font-display font-bold text-lg text-white">${a.name}</p>
+            <p class="num text-sm" style="color:#888">${a.phone}</p>
+        </div>
+        <div class="rounded-xl p-3.5 mb-4" style="background:#0D0D0D;border:1px solid #1E1E1E">
+            <div class="flex justify-between mb-2">
+                <span class="text-[11px]" style="color:#666">Agent since</span>
+                <span class="num text-[11px] font-semibold text-white">${created.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
+            </div>
+            <div class="flex justify-between mb-2">
+                <span class="text-[11px]" style="color:#666">Today's transactions</span>
+                <span class="num text-[11px] font-semibold text-white">${todayCount}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-[11px]" style="color:#666">Opening float</span>
+                <span class="num text-[11px] font-semibold text-white">${fmtShort(cfg.openingDigitalFloat)} XAF</span>
+            </div>
+        </div>
+        <div class="flex flex-col gap-1 mb-4">
+            <button class="prof-action" onclick="profileMode='edit';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="pencil" class="w-4 h-4" style="color:var(--accent)"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Edit Profile</p><p class="text-[11px]" style="color:#666">Change name or phone number</p></div>
+            </button>
+            <button class="prof-action" onclick="profileMode='switch';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="repeat" class="w-4 h-4" style="color:#2979FF"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Switch Agent</p><p class="text-[11px]" style="color:#666">Log in as a different agent</p></div>
+            </button>
+            <button class="prof-action" onclick="profileMode='create';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="user-plus" class="w-4 h-4" style="color:var(--gain)"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Add New Agent</p><p class="text-[11px]" style="color:#666">Create another agent profile</p></div>
+            </button>
+            <button class="prof-action" onclick="openSettings()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="settings" class="w-4 h-4" style="color:#888"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Daily Configuration</p><p class="text-[11px]" style="color:#666">Set opening float & cash balances</p></div>
+            </button>
+        </div>
+        <div class="h-px mb-4" style="background:#222"></div>
+        <button onclick="handleLogout()" class="prof-action" style="padding:12px 16px">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(255,23,68,.1)"><i data-lucide="log-out" class="w-4 h-4" style="color:var(--loss)"></i></div>
+            <p class="text-sm font-semibold" style="color:var(--loss)">Logout</p>
+        </button>`;
+    }
+
+    function profileEditHTML() {
+      const a = getActiveAgent(); if (!a) return '';
+      return `
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">FULL NAME</label>
+            <input id="pe-name" type="text" class="field-input" value="${a.name}" style="font-family:'DM Sans',sans-serif">
+            <p id="err-pe-name" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">PHONE NUMBER (9 digits)</label>
+            <input id="pe-phone" type="tel" inputmode="numeric" class="field-input" value="${a.phone}" maxlength="9">
+            <p id="err-pe-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">NEW PIN (leave blank to keep current)</label>
+            <input id="pe-pin" type="tel" inputmode="numeric" class="field-input" placeholder="Enter new 4-digit PIN" maxlength="4">
+            <p id="err-pe-pin" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-5">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CONFIRM NEW PIN</label>
+            <input id="pe-pin2" type="tel" inputmode="numeric" class="field-input" placeholder="Re-enter new PIN" maxlength="4">
+            <p id="err-pe-pin2" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <button onclick="handleSaveProfile()" class="btn-cta" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Save Changes</button>`;
+    }
+
+    function handleSaveProfile() {
+      const a = getActiveAgent(); if (!a) return;
+      ['pe-name', 'pe-phone', 'pe-pin', 'pe-pin2'].forEach(f => { const e = document.getElementById('err-' + f); if (e) e.classList.add('hidden') });
+      let ok = true;
+      const name = document.getElementById('pe-name').value.trim();
+      const phone = document.getElementById('pe-phone').value.trim();
+      const pin = document.getElementById('pe-pin').value.trim();
+      const pin2 = document.getElementById('pe-pin2').value.trim();
+      if (!name || name.length < 2) { const e = document.getElementById('err-pe-name'); e.textContent = 'Name must be at least 2 characters.'; e.classList.remove('hidden'); ok = false }
+      if (!/^\d{9}$/.test(phone)) { const e = document.getElementById('err-pe-phone'); e.textContent = 'Phone must be exactly 9 digits.'; e.classList.remove('hidden'); ok = false }
+      if (pin) {
+        if (!/^\d{4}$/.test(pin)) { const e = document.getElementById('err-pe-pin'); e.textContent = 'PIN must be exactly 4 digits.'; e.classList.remove('hidden'); ok = false }
+        if (pin !== pin2) { const e = document.getElementById('err-pe-pin2'); e.textContent = 'PINs do not match.'; e.classList.remove('hidden'); ok = false }
+      }
+      if (!ok) return;
+      const updates = { name, phone }; if (pin) updates.pin = pin;
+      updateAgentProfile(a.id, updates);
+      updateHeaderAgent();
+      showToast('success', 'Profile updated successfully.');
+      renderProfileView();
+    }
+
+    function profileSwitchHTML() {
+      const agents = getAgents(), activeId = getActiveId(), others = agents.filter(a => a.id !== activeId);
+      if (others.length === 0) return `
+        <div class="text-center py-8">
+            <i data-lucide="users" class="w-12 h-12 mx-auto mb-3" style="color:#333"></i>
+            <p class="text-sm mb-1" style="color:#888">No other agents on this device</p>
+            <p class="text-xs mb-4" style="color:#555">Add a new agent profile to switch between accounts.</p>
+            <button onclick="profileMode='create';renderProfileContent()" class="btn-cta" style="background:var(--accent);color:#fff;max-width:240px;margin:0 auto"><i data-lucide="user-plus" class="w-5 h-5"></i>Add Agent</button>
+        </div>`;
+      return `
+        <p class="text-xs mb-3" style="color:#888">Tap an agent to log in with their PIN</p>
+        <div class="flex flex-col gap-2.5">${others.map(a => `
+            <div class="agent-card-login" onclick="closeProfile();requestPinLogin('${a.id}')">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0" style="${avatarStyle(a.id)}">${getInitials(a.name)}</div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-display font-bold text-sm text-white truncate">${a.name}</p>
+                    <p class="num text-xs" style="color:#888">${a.phone}</p>
+                </div>
+                <i data-lucide="log-in" class="w-5 h-5 flex-shrink-0" style="color:var(--accent)"></i>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    // ============================================================
+    // HEADER UPDATE
+    // ============================================================
+    function updateHeaderAgent() {
+      const a = getActiveAgent();
+      if (!a) { document.getElementById('header-agent-name').textContent = ''; document.getElementById('header-avatar').textContent = ''; return }
+      document.getElementById('header-agent-name').textContent = a.name;
+      document.getElementById('header-avatar').textContent = getInitials(a.name);
+      document.getElementById('header-avatar').style.cssText = avatarStyle(a.id);
+    }
+
+    // ============================================================
+    // VIEW SWITCHING & DASHBOARD
+    // ============================================================
+    let currentView = 'dashboard', currentPeriod = 'week', trendChart = null, pendingDiscrepancy = 0;
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      if (btn) btn.classList.add('active'); currentView = name;
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'reports') renderReport();
+      if (name === 'reconcile') renderReconciliation();
+      lucide.createIcons();
+    }
+
     function renderDashboard() {
-      document.getElementById('header-greeting').textContent = greeting();
-      document.getElementById('feed-date').textContent = dateLabel(new Date());
-      const todayTxns = getTodayTxns(); const successTxns = todayTxns.filter(t => t.status === 'Success');
-      const cashInTotal = successTxns.filter(t => t.type === 'Cash-In').reduce((s, t) => s + t.amount, 0);
-      const cashOutTotal = successTxns.filter(t => t.type === 'Cash-Out').reduce((s, t) => s + t.amount, 0);
-      const floatMixNet = successTxns.filter(t => t.type === 'Float-Mix').reduce((s, t) => s + t.amount, 0);
-      const commissionTotal = todayTxns.reduce((s, t) => s + t.estimated_commission, 0);
-      const lastBal = state.balances.length > 0 ? state.balances[0] : null;
-      const openCash = lastBal ? lastBal.closing_cash : 150000; const openFloat = lastBal ? lastBal.closing_float : 400000;
-      animateValue('kpi-float', formatFCFAShort(openFloat + floatMixNet));
-      animateValue('kpi-cash', formatFCFAShort(openCash + cashInTotal - cashOutTotal));
-      animateValue('kpi-commission', formatFCFAShort(commissionTotal));
-      const feed = document.getElementById('txn-feed'); const empty = document.getElementById('feed-empty'); const recent = todayTxns.slice(0, 5);
-      if (recent.length === 0) { feed.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+      const todayTxs = txs.filter(tx => { const td = new Date(tx.timestamp); return td >= s && td <= e });
+      let ci = 0, co = 0, comm = 0;
+      todayTxs.forEach(tx => { if (tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount; comm += tx.computed_commission } });
+      const df = cfg.openingDigitalFloat + ci - co, pc = cfg.openingPhysicalCash - ci + co;
+      document.getElementById('dash-digital').textContent = fmtShort(df);
+      document.getElementById('ash-physical').textContent = fmtShort(pc);
+      document.getElementById('dash-comm').textContent = fmtShort(Math.round(comm));
+      document.getElementById('dash-date').textContent = fmtDate(today);
+      const streamEl = document.getElementById('stream-list'), emptyEl = document.getElementById('stream-empty'), last10 = todayTxs.slice(0, 10);
+      if (!last10.length) { streamEl.innerHTML = ''; emptyEl.classList.remove('hidden') }
+      else {
+        emptyEl.classList.add('hidden'); streamEl.innerHTML = last10.map((tx, i) => {
+          const d = new Date(tx.timestamp), hl = tx.operational_loss > 0;
+          let cls = 't-' + tx.type.toLowerCase().replace('_', ''); if (hl) cls = 't-loss';
+          let tc = tx.type === 'CASH_IN' ? 'var(--gain)' : 'var(--cout)'; if (hl) tc = 'var(--loss)';
+          let tb = tx.type === 'CASH_IN' ? 'rgba(0,230,118,.12)' : 'rgba(255,145,0,.12)'; if (hl) tb = 'rgba(255,23,68,.12)';
+          return `<div class="stream-item ${cls} anim-stream" style="animation-delay:${i * 50}ms"><div class="flex items-center justify-between mb-1"><span class="text-[10px] font-bold px-2 py-0.5 rounded" style="background:${tb};color:${tc}">${tx.type.replace('_', ' ')}</span><span class="num text-[10px]" style="color:#666">${fmtTime(d)}</span></div><div class="flex items-center justify-between"><div><span class="num font-display font-bold text-sm text-white">${fmtShort(tx.gross_amount)} XAF</span>${hl ? `<span class="text-[10px] font-bold ml-2" style="color:var(--loss)">LOSS: ${fmtShort(tx.operational_loss)}</span>` : ''}</div><span class="num text-[11px] font-semibold" style="color:var(--gain)">${fmtShort(Math.round(tx.computed_commission))}</span></div><div class="flex gap-3 mt-1"><span class="text-[10px]" style="color:#555">${tx.customer_reference}</span><span class="text-[10px] truncate" style="color:#444;max-width:140px">${tx.external_tx_id}</span></div></div>`;
+        }).join('')
+      }
+      lucide.createIcons();
+    }
+
+    // ============================================================
+    // LOG MODAL
+    // ============================================================
+    function openLogModal(type) {
+      document.getElementById('log-type').value = type;
+      document.getElementById('log-modal-title').textContent = type === 'CASH_IN' ? 'Log Cash-In' : 'Log Cash-Out';
+      document.getElementById('log-amount').value = ''; document.getElementById('log-phone').value = ''; document.getElementById('log-txid').value = '';
+      document.getElementById('log-commission-preview').textContent = '0 XAF';
+      clearErrors(); document.getElementById('modal-log').classList.add('open');
+      setTimeout(() => document.getElementById('log-amount').focus(), 350); lucide.createIcons();
+    }
+    function closeLogModal() { document.getElementById('modal-log').classList.remove('open') }
+    function clearErrors() { ['amount', 'phone', 'txid'].forEach(f => { document.getElementById('err-' + f).classList.add('hidden'); document.getElementById('log-' + f).classList.remove('err') }) }
+    function showError(f, m) { const e = document.getElementById('err-' + f); e.textContent = m; e.classList.remove('hidden'); document.getElementById('log-' + f).classList.add('err') }
+
+    document.addEventListener('input', e => {
+      if (e.target.id === 'log-amount') { const r = e.target.value.replace(/[^0-9]/g, ''), a = parseInt(r, 10) || 0, t = document.getElementById('log-type').value; document.getElementById('log-commission-preview').textContent = fmtShort(calculateCommission(t, a)) + ' XAF' }
+    });
+
+    function handleLogSubmit(e) {
+      e.preventDefault(); clearErrors();
+      const type = document.getElementById('log-type').value;
+      const raw = document.getElementById('log-amount').value.replace(/[^0-9]/g, '');
+      const phone = document.getElementById('log-phone').value.trim();
+      const txid = document.getElementById('log-txid').value.trim();
+      let ok = true;
+      if (document.getElementById('log-amount').value !== raw) { showError('amount', 'Amount must contain digits only.'); ok = false }
+      const amount = parseInt(raw, 10);
+      if (!raw || isNaN(amount) || amount <= 0) { showError('amount', 'Enter a valid positive amount.'); ok = false }
+      if (!/^\d{9}$/.test(phone)) { showError('phone', 'Phone must be exactly 9 digits.'); ok = false }
+      if (!txid) { showError('txid', 'Transaction ID is required.'); ok = false }
+      if (!ok) return;
+      const comm = calculateCommission(type, amount);
+      createTransaction({ type, gross_amount: amount, customer_reference: phone, external_tx_id: txid, computed_commission: comm, status: 'SUCCESSFUL', operational_loss: 0 });
+      closeLogModal(); showToast('success', 'Transaction logged — Commission: ' + fmtShort(comm) + ' XAF'); renderDashboard();
+    }
+
+    // ============================================================
+    // REPORTS
+    // ============================================================
+    function switchReportTab(p, btn) { currentPeriod = p; document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); renderReport() }
+
+    function renderReport() {
+      const range = getPeriodRange(currentPeriod), agg = aggregateTransactions(range.start, range.end);
+      const sr = agg.totalTx > 0 ? (agg.successTx / agg.totalTx * 100) : 0;
+      document.getElementById('slip-period-label').textContent = range.label;
+      document.getElementById('slip-volume').textContent = fmtShort(agg.totalVolume) + ' XAF';
+      document.getElementById('slip-commission').textContent = fmtShort(agg.grossCommissions) + ' XAF';
+      document.getElementById('slip-losses').textContent = '-' + fmtShort(agg.loggedLosses) + ' XAF';
+      const ne = document.getElementById('slip-net-yield'); ne.textContent = fmtXAF(agg.netYield); ne.style.color = agg.netYield >= 0 ? 'var(--gain)' : 'var(--loss)';
+      const circ = 2 * Math.PI * 13, off = circ - (sr / 100) * circ;
+      const ring = document.getElementById('slip-rate-ring'); ring.style.strokeDasharray = circ.toFixed(2); ring.style.strokeDashoffset = off.toFixed(2); ring.style.stroke = sr >= 80 ? 'var(--gain)' : sr >= 50 ? 'var(--cout)' : 'var(--loss)';
+      document.getElementById('slip-rate-text').textContent = sr.toFixed(1) + '%';
+      const total = Math.max(agg.grossCommissions + agg.loggedLosses, 1);
+      document.getElementById('slip-gain-bar').style.width = Math.max(agg.grossCommissions / total * 100, 2) + '%';
+      document.getElementById('slip-loss-bar').style.width = Math.max(agg.loggedLosses / total * 100, 2) + '%';
+      document.getElementById('slip-gain-label').textContent = fmtShort(agg.grossCommissions);
+      document.getElementById('slip-loss-label').textContent = '-' + fmtShort(agg.loggedLosses);
+      renderTrendChart(currentPeriod);
+    }
+
+    function renderTrendChart(p) {
+      const { labels, data } = getDailyTrendData(p), canvas = document.getElementById('trend-chart'), ctx = canvas.getContext('2d');
+      if (trendChart) { trendChart.destroy(); trendChart = null }
+      const grad = ctx.createLinearGradient(0, 0, 0, 160); grad.addColorStop(0, 'rgba(255,107,0,0.3)'); grad.addColorStop(1, 'rgba(255,107,0,0.0)');
+      trendChart = new Chart(ctx, { type: 'line', data: { labels, datasets: [{ label: 'Net Yield', data, borderColor: '#FF6B00', backgroundColor: grad, borderWidth: 2, fill: true, tension: .35, pointRadius: data.length > 20 ? 0 : 3, pointBackgroundColor: '#FF6B00', pointBorderColor: '#151515', pointBorderWidth: 2, pointHoverRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1E1E1E', titleColor: '#fff', bodyColor: '#FF6B00', borderColor: '#333', borderWidth: 1, padding: 10, displayColors: false, titleFont: { family: 'Space Grotesk', weight: '600', size: 11 }, bodyFont: { family: 'Space Grotesk', weight: '700', size: 13 }, callbacks: { label: c => (c.parsed.y >= 0 ? '+' : '') + fmtShort(c.parsed.y) + ' XAF' } } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: '#555', font: { family: 'Space Grotesk', size: 9 }, maxRotation: 45, maxTicksLimit: 8 } }, y: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: '#555', font: { family: 'Space Grotesk', size: 9 }, callback: v => fmtShort(v) } } } } });
+    }
+
+    function exportReport() {
+      const range = getPeriodRange(currentPeriod), agg = aggregateTransactions(range.start, range.end), sr = agg.totalTx > 0 ? (agg.successTx / agg.totalTx * 100).toFixed(1) : '0.0';
+      const lines = ['═══════════════════════════════════════════', '       ORANGE MONEY AGENT RESULT SLIP', '═══════════════════════════════════════════', '', 'Period:     ' + range.label, 'Agent:      ' + (getActiveAgent()?.name || 'N/A'), 'Generated:  ' + new Date().toLocaleString('en-GB'), '', '───────────────────────────────────────────', '  PERFORMANCE METRICS', '───────────────────────────────────────────', '', '  Total Volume Handled:   ' + fmtXAF(agg.totalVolume), '  Gross Commissions:      ' + fmtXAF(agg.grossCommissions), '  Logged Losses:          ' + fmtXAF(-agg.loggedLosses), '', '  ═══════════════════════════════════════', '  NET YIELD:              ' + fmtXAF(agg.netYield), '  ═══════════════════════════════════════', '', '  Total Transactions:     ' + agg.totalTx, '  Successful:             ' + agg.successTx, '  Success Rate:           ' + sr + '%', '', '═══════════════════════════════════════════', '  End of Report', '═══════════════════════════════════════════'];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'OM_Report_' + currentPeriod + '_' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); URL.revokeObjectURL(url);
+      showToast('success', 'Report exported successfully');
+    }
+
+    // ============================================================
+    // RECONCILIATION
+    // ============================================================
+    const DENOMS = [{ v: 10000, l: '10,000 XAF', t: 'note' }, { v: 5000, l: '5,000 XAF', t: 'note' }, { v: 2000, l: '2,000 XAF', t: 'note' }, { v: 1000, l: '1,000 XAF', t: 'note' }, { v: 500, l: '500 XAF', t: 'coin' }, { v: 100, l: '100 XAF', t: 'coin' }, { v: 50, l: '50 XAF', t: 'coin' }];
+
+    function renderReconciliation() {
+      document.getElementById('denom-notes').innerHTML = DENOMS.filter(d => d.t === 'note').map(d => `<div class="flex items-center justify-between py-2" style="border-bottom:1px solid #1A1A1A"><span class="num text-sm font-semibold" style="color:#ccc">${d.l}</span><div class="flex items-center gap-2"><span class="text-[10px]" style="color:#555">x</span><input type="text" inputmode="numeric" class="denom-input" data-value="${d.v}" value="0" maxlength="4"></div></div>`).join('');
+      document.getElementById('denom-coins').innerHTML = DENOMS.filter(d => d.t === 'coin').map(d => `<div class="flex items-center justify-between py-2" style="border-bottom:1px solid #1A1A1A"><span class="num text-sm font-semibold" style="color:#ccc">${d.l}</span><div class="flex items-center gap-2"><span class="text-[10px]" style="color:#555">x</span><input type="text" inputmode="numeric" class="denom-input" data-value="${d.v}" value="0" maxlength="4"></div></div>`).join('');
+      document.querySelectorAll('.denom-input').forEach(i => i.addEventListener('input', updateReconCalc));
+      updateReconCalc(); renderReconHistory(); lucide.createIcons();
+    }
+
+    function updateReconCalc() {
+      let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+      const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+      let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+      const theo = cfg.openingPhysicalCash - ci + co, disc = phys - theo;
+      document.getElementById('recon-physical').textContent = fmtShort(phys) + ' XAF';
+      document.getElementById('recon-theoretical').textContent = fmtShort(theo) + ' XAF';
+      const de = document.getElementById('recon-discrepancy'); de.textContent = (disc >= 0 ? '+' : '') + fmtShort(disc) + ' XAF'; de.style.color = disc === 0 ? 'var(--gain)' : disc > 0 ? 'var(--cout)' : 'var(--loss)';
+    }
+
+    function submitReconciliation() {
+      let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+      const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+      let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+      const theo = cfg.openingPhysicalCash - ci + co, disc = phys - theo;
+      if (disc < 0) { pendingDiscrepancy = disc; document.getElementById('disc-amount').textContent = fmtXAF(disc); document.getElementById('modal-discrepancy').style.display = 'flex'; lucide.createIcons(); return }
+      createReconciliation({ theoretical_cash: theo, physical_cash_input: phys, discrepancy: disc });
+      showToast('success', disc === 0 ? 'Reconciliation balanced — Perfect match!' : 'Reconciliation saved — Surplus: ' + fmtXAF(disc)); renderReconciliation();
+    }
+    function approveLoss() {
+      let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+      const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+      let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+      const theo = cfg.openingPhysicalCash - ci + co;
+      createReconciliation({ theoretical_cash: theo, physical_cash_input: phys, discrepancy: pendingDiscrepancy });
+      closeDiscModal(); showToast('error', 'Loss approved: ' + fmtXAF(pendingDiscrepancy) + ' recorded'); renderReconciliation();
+    }
+    function closeDiscModal() { document.getElementById('modal-discrepancy').style.display = 'none' }
+
+    function renderReconHistory() {
+      const recs = loadRecon(), el = document.getElementById('recon-history'), empty = document.getElementById('recon-hist-empty');
+      if (!recs.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return }
       empty.classList.add('hidden');
-      feed.innerHTML = recent.map(t => {
-        const isDep = t.type === 'Cash-In';
-        const col = t.status === 'Success' ? (isDep ? 'text-ag-green' : 'text-ag-orange') : 'text-ag-red';
-        const ico = t.status === 'Success' ? (isDep ? 'fa-arrow-down' : 'fa-arrow-up') : 'fa-xmark';
-        const bg = t.status === 'Success' ? (isDep ? 'bg-ag-green/10 border-ag-green/20' : 'bg-ag-orange/10 border-ag-orange/20') : 'bg-ag-red/10 border-ag-red/20';
-        const badge = t.status !== 'Success' ? `<span class="text-[10px] font-bold ${t.status === 'Failed' ? 'text-ag-red' : 'text-ag-orange'}">${t.status.toUpperCase()}</span>` : '';
-        return `<div class="feed-item card px-4 py-3 flex items-center gap-3 ${bg}"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isDep ? 'bg-ag-green/15' : 'bg-ag-orange/15'}"><i class="fa-solid ${ico} ${col} text-sm"></i></div><div class="flex-1 min-w-0"><div class="flex items-center justify-between"><span class="text-sm font-bold text-tx-p">${t.type}</span><span class="font-mono font-bold text-sm ${col}">${isDep ? '+' : '-'}${formatFCFAShort(t.amount)}</span></div><div class="flex items-center justify-between mt-0.5"><span class="text-[11px] text-tx-m font-mono">${maskPhone(t.customer_phone)} · ${timeStr(t.timestamp)}</span>${badge}</div></div></div>`;
+      el.innerHTML = recs.slice(0, 10).map(r => {
+        const d = new Date(r.date), b = r.is_balanced, dc = b ? 'var(--gain)' : r.discrepancy > 0 ? 'var(--cout)' : 'var(--loss)', sl = b ? 'BALANCED' : r.discrepancy > 0 ? 'SURPLUS' : 'SHORTAGE', sb = b ? 'rgba(0,230,118,.1)' : r.discrepancy > 0 ? 'rgba(255,145,0,.1)' : 'rgba(255,23,68,.1)';
+        return `<div class="rounded-lg p-3" style="background:#111;border:1px solid #1E1E1E"><div class="flex items-center justify-between mb-1.5"><span class="num text-[11px]" style="color:#888">${fmtDate(d)}</span><span class="text-[9px] font-bold px-2 py-0.5 rounded" style="background:${sb};color:${dc}">${sl}</span></div><div class="flex justify-between"><span class="text-[11px]" style="color:#666">Theoretical: <span class="num font-semibold text-white">${fmtShort(Math.round(r.theoretical_cash))}</span></span><span class="text-[11px]" style="color:#666">Physical: <span class="num font-semibold text-white">${fmtShort(Math.round(r.physical_cash_input))}</span></span></div><div class="flex justify-end mt-1"><span class="num text-[11px] font-bold" style="color:${dc}">Diff: ${(r.discrepancy >= 0 ? '+' : '') + fmtShort(Math.round(r.discrepancy))}</span></div></div>`
       }).join('');
     }
-    function animateValue(id, finalText) { const el = document.getElementById(id); el.style.animation = 'none'; el.offsetHeight; el.textContent = finalText; el.style.animation = 'countPulse 0.3s ease'; }
 
-    /* MODAL */
-    function openModal(type) {
-      state.modalType = type || 'Cash-In'; const modal = document.getElementById('txn-modal'); const sheet = document.getElementById('modal-sheet');
-      document.getElementById('txn-amount').value = ''; document.getElementById('txn-phone').value = ''; document.getElementById('txn-txid').value = '';
-      document.getElementById('preview-commission').textContent = '0 FCFA'; clearErrors(); updateTypeSelector();
-      modal.classList.remove('hidden'); requestAnimationFrame(() => { sheet.classList.add('open'); }); document.getElementById('txn-amount').focus();
-    }
-    function closeModal() { const sheet = document.getElementById('modal-sheet'); sheet.classList.remove('open'); setTimeout(() => { document.getElementById('txn-modal').classList.add('hidden'); }, 350); }
-    function updateTypeSelector() {
-      const type = state.modalType;
-      const colors = { 'Cash-In':'#00E676', 'Cash-Out':'#FFAB00', 'Bill-Pay':'#40C4FF', 'Float-Mix':'#8B95A8' };
-      const bgColors = { 'Cash-In':'rgba(0,230,118,0.1)', 'Cash-Out':'rgba(255,171,0,0.1)', 'Bill-Pay':'rgba(64,196,255,0.1)', 'Float-Mix':'rgba(139,149,168,0.1)' };
-      document.querySelectorAll('.type-btn').forEach(btn => { const t = btn.dataset.type; const isActive = t === type;
-        btn.style.borderColor = isActive ? colors[t] : '#243049'; btn.style.background = isActive ? bgColors[t] : '#1A2438';
-        btn.querySelector('span').style.color = isActive ? colors[t] : '#4E5A6E';
-      });
-      const titles = { 'Cash-In':'New Cash-In', 'Cash-Out':'New Cash-Out', 'Bill-Pay':'New Bill-Pay', 'Float-Mix':'New Float-Mix' };
-      document.getElementById('modal-title').textContent = titles[type];
-      document.getElementById('preview-rate').textContent = (COMMISSION_RATES[type] * 100).toFixed(1) + '%';
-      const preview = document.getElementById('commission-preview');
-      preview.style.opacity = type === 'Float-Mix' ? '0.3' : '1'; preview.style.pointerEvents = type === 'Float-Mix' ? 'none' : 'auto';
-    }
-    document.querySelectorAll('.type-btn').forEach(btn => { btn.addEventListener('click', () => { state.modalType = btn.dataset.type; updateTypeSelector(); onAmountInput(document.getElementById('txn-amount')); }); });
-
-    function onAmountInput(el) {
-      let raw = el.value.replace(/[^\d]/g, ''); if (raw.length > 9) raw = raw.slice(0, 9);
-      el.value = raw.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-      document.getElementById('preview-commission').textContent = formatFCFA(calcCommission(state.modalType, parseAmount(el.value), 'Success'));
-      hideError('amount-error');
-    }
-    function formatPhoneInput(el) {
-      let raw = el.value.replace(/[^\d]/g, ''); if (raw.startsWith('237')) raw = raw.slice(3); if (raw.length > 9) raw = raw.slice(0, 9);
-      if (raw.length > 6) el.value = raw.slice(0, 3) + ' ' + raw.slice(3, 6) + ' ' + raw.slice(6);
-      else if (raw.length > 3) el.value = raw.slice(0, 3) + ' ' + raw.slice(3); else el.value = raw;
-      hideError('phone-error');
-    }
-    function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove('hidden'); }
-    function hideError(id) { document.getElementById(id).classList.add('hidden'); }
-    function clearErrors() { ['amount-error','phone-error','txid-error'].forEach(hideError); }
-
-    function validateForm() {
-      let valid = true; const amount = parseAmount(document.getElementById('txn-amount').value);
-      const phone = document.getElementById('txn-phone').value.trim(); const txid = document.getElementById('txn-txid').value.trim().toUpperCase();
-      if (amount < 100) { showError('amount-error', 'Minimum amount is 100 FCFA'); valid = false; } else if (amount > 500000) { showError('amount-error', 'Maximum amount is 500 000 FCFA'); valid = false; }
-      const phoneClean = phone.replace(/\s/g, ''); if (!PHONE_REGEX.test(phoneClean) && !PHONE_REGEX.test('+237' + phoneClean)) { showError('phone-error', 'Enter a valid Cameroon number (6XX XXX XXX)'); valid = false; }
-      if (!TXID_REGEX.test(txid)) { showError('txid-error', 'Transaction ID must be 6-20 alphanumeric characters'); valid = false; } else if (state.transactions.some(t => t.transaction_id === txid)) { showError('txid-error', 'This transaction ID already exists'); valid = false; }
-      return valid;
+    // ============================================================
+    // SETTINGS
+    // ============================================================
+    function openSettings() { const cfg = loadAgentConfig(); document.getElementById('set-digital').value = cfg.openingDigitalFloat; document.getElementById('set-physical').value = cfg.openingPhysicalCash; document.getElementById('modal-settings').classList.add('open'); lucide.createIcons() }
+    function closeSettings() { document.getElementById('modal-settings').classList.remove('open') }
+    function saveSettings() {
+      const d = parseInt(document.getElementById('set-digital').value.replace(/[^0-9]/g, ''), 10) || 0;
+      const p = parseInt(document.getElementById('set-physical').value.replace(/[^0-9]/g, ''), 10) || 0;
+      if (d <= 0 || p <= 0) { showToast('error', 'Opening balances must be positive numbers'); return }
+      const id = getActiveId(); saveAgentConfig(id, { openingDigitalFloat: d, openingPhysicalCash: p });
+      closeSettings(); showToast('success', 'Configuration saved'); renderDashboard();
     }
 
-    function submitTransaction() {
-      if (!validateForm()) return;
-      const amount = parseAmount(document.getElementById('txn-amount').value);
-      const phoneRaw = document.getElementById('txn-phone').value.replace(/\s/g, '');
-      const phone = phoneRaw.startsWith('6') ? phoneRaw : phoneRaw.slice(-9);
-      const txid = document.getElementById('txn-txid').value.trim().toUpperCase();
-      const rand = Math.random(); const status = rand < 0.93 ? 'Success' : (rand < 0.97 ? 'Failed' : 'Disputed');
-      addTransaction({ id: uuid(), timestamp: new Date().toISOString(), type: state.modalType, amount, customer_phone: phone, transaction_id: txid, estimated_commission: calcCommission(state.modalType, amount, status), status, synced: navigator.onLine });
-      closeModal();
-      toast(status === 'Success' ? `${state.modalType} of ${formatFCFA(amount)} recorded` : `${state.modalType} marked as ${status}`, status === 'Success' ? 'success' : 'error');
-      if (state.currentPage === 'dashboard') renderDashboard(); if (!navigator.onLine) setTimeout(updateSyncBadge, 500);
+    // ============================================================
+    // TOAST
+    // ============================================================
+    function showToast(type, msg) {
+      const c = document.getElementById('toast-container'), t = document.createElement('div'); t.className = 'toast ' + type;
+      const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+      t.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 flex-shrink-0"></i><span>${msg}</span>`;
+      c.appendChild(t); lucide.createIcons();
+      setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, 3000);
     }
 
-    /* REPORTS */
-    function getPeriodRange(period) {
-      const now = new Date(); let start, end, label;
-      switch (period) {
-        case 'WEEKLY': { const day = now.getDay() || 7; start = new Date(now); start.setDate(now.getDate() - day + 1); start.setHours(0,0,0,0); end = new Date(now); end.setHours(23,59,59,999); label = dateLabel(start) + ' - ' + dateLabel(end); break; }
-        case 'MONTHLY': { start = new Date(now.getFullYear(), now.getMonth(), 1); end = new Date(now); end.setHours(23,59,59,999); label = monthLabel(now); break; }
-        case 'SEQUENCE': { const day = now.getDate(); const seqNum = day <= 10 ? 1 : day <= 20 ? 2 : 3; const seqStart = seqNum === 1 ? 1 : seqNum === 2 ? 11 : 21; start = new Date(now.getFullYear(), now.getMonth(), seqStart - 1); start.setHours(0,0,0,0); end = new Date(now); end.setHours(23,59,59,999); label = ({1:'1st-10th',2:'11th-20th',3:'21st-End'})[seqNum] + ' ' + monthLabel(now); break; }
-        case 'SEMESTER': { const sem = now.getMonth() < 6 ? 1 : 2; start = new Date(now.getFullYear(), sem === 1 ? 0 : 6, 1); end = new Date(now); end.setHours(23,59,59,999); label = (sem === 1 ? 'S1' : 'S2') + ' · ' + now.getFullYear(); break; }
-        case 'ANNUAL': { start = new Date(now.getFullYear(), 0, 1); end = new Date(now); end.setHours(23,59,59,999); label = 'Année ' + now.getFullYear(); break; }
+    // ============================================================
+    // SEED DATA (agent-scoped)
+    // ============================================================
+    function seedAgentData(agentId) {
+      const key = ak(agentId, 'tx');
+      try { if (JSON.parse(localStorage.getItem(key))?.length > 0) return } catch { }
+      const types = ['CASH_IN', 'CASH_OUT', 'BILL_PAYMENT'];
+      const amounts = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 75000, 100000, 120000, 150000, 180000, 200000, 250000];
+      const prefixes = ['69', '68', '67', '65', '66'];
+      const txs = [], now = new Date();
+      for (let day = 70; day >= 0; day--) {
+        const cnt = Math.floor(Math.random() * 8) + 3;
+        for (let i = 0; i < cnt; i++) {
+          const type = types[Math.floor(Math.random() * types.length)];
+          const amount = amounts[Math.floor(Math.random() * amounts.length)];
+          const phone = prefixes[Math.floor(Math.random() * prefixes.length)] + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+          const td = new Date(now); td.setDate(td.getDate() - day); td.setHours(Math.floor(Math.random() * 12) + 7, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60));
+          const fail = Math.random() < .05, loss = !fail && Math.random() < .03;
+          txs.push({ id: uuid(), timestamp: td.toISOString(), type, gross_amount: amount, customer_reference: phone, external_tx_id: 'OM' + td.getFullYear() + String(td.getMonth() + 1).padStart(2, '0') + String(td.getDate()).padStart(2, '0') + String(Math.floor(Math.random() * 99999)).padStart(5, '0'), computed_commission: fail ? 0 : calculateCommission(type, amount), status: fail ? 'FAILED' : 'SUCCESSFUL', operational_loss: loss ? Math.round(amount * 0.02 * (Math.random() + 0.5)) : 0 });
+        }
       }
-      return { start, end, label };
-    }
-    function getPeriodTxns(period) { const { start, end } = getPeriodRange(period); return state.transactions.filter(t => { const d = new Date(t.timestamp); return d >= start && d <= end; }); }
-    
-    function getChartSegments(period) {
-      const { start } = getPeriodRange(period); const segments = []; const now = new Date();
-      const dayNames = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']; const monthNames = ['Jan','Fev','Mar','Avr','Mai','Jun','Jul','Aou','Sep','Oct','Nov','Dec'];
-      switch (period) {
-        case 'WEEKLY': for (let i = 0; i < 7; i++) { const s = new Date(start); s.setDate(start.getDate() + i); if (s > now) break; const e = new Date(s); e.setHours(23,59,59,999); segments.push({ label: dayNames[i], start: s, end: e }); } break;
-        case 'MONTHLY': for (let w = 0; w < 5; w++) { const s = new Date(start); s.setDate(start.getDate() + w * 7); if (s > now) break; const e = new Date(s); e.setDate(e.getDate() + 6); e.setHours(23,59,59,999); segments.push({ label: 'S' + (w + 1), start: s, end: e }); } break;
-        case 'SEQUENCE': for (let d = 0; d < 10; d++) { const s = new Date(start); s.setDate(start.getDate() + d); if (s > now) break; const e = new Date(s); e.setHours(23,59,59,999); segments.push({ label: String(s.getDate()), start: s, end: e }); } break;
-        case 'SEMESTER': { const off = now.getMonth() < 6 ? 0 : 6; for (let m = 0; m < 6; m++) { const s = new Date(now.getFullYear(), off + m, 1); if (s > now) break; const e = new Date(now.getFullYear(), off + m + 1, 0, 23,59,59,999); segments.push({ label: monthNames[off + m], start: s, end: e }); } break; }
-        case 'ANNUAL': for (let m = 0; m < 12; m++) { const s = new Date(now.getFullYear(), m, 1); if (s > now) break; const e = new Date(now.getFullYear(), m + 1, 0, 23,59,59,999); segments.push({ label: monthNames[m], start: s, end: e }); } break;
+      txs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      localStorage.setItem(key, JSON.stringify(txs));
+
+      const rKey = ak(agentId, 'recon');
+      try { if (JSON.parse(localStorage.getItem(rKey))?.length > 0) return } catch { }
+      const recs = [];
+      for (let d = 14; d >= 1; d--) {
+        const rd = new Date(now); rd.setDate(rd.getDate() - d); rd.setHours(18, Math.floor(Math.random() * 30), 0);
+        const bal = Math.random() < .75, disc = bal ? 0 : (Math.random() < .6 ? -Math.floor(Math.random() * 3000 + 500) : Math.floor(Math.random() * 1500 + 200));
+        const theo = 150000 + Math.floor(Math.random() * 50000);
+        recs.push({ reconciliation_id: uuid(), date: rd.toISOString(), theoretical_cash: theo, physical_cash_input: theo + disc, discrepancy, is_balanced: disc === 0 });
       }
-      return segments;
+      localStorage.setItem(rKey, JSON.stringify(recs));
     }
 
-    function renderReports() {
-      const { label } = getPeriodRange(state.selectedPeriod);
-      document.getElementById('period-label').textContent = label; document.getElementById('slip-period-label').textContent = label;
-      document.getElementById('slip-generated').textContent = 'Generated: ' + new Date().toLocaleDateString('fr-FR') + ' ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      const txns = getPeriodTxns(state.selectedPeriod); const successTxns = txns.filter(t => t.status === 'Success'); const failedTxns = txns.filter(t => t.status !== 'Success');
-      const grossVolume = successTxns.reduce((s, t) => s + t.amount, 0); const grossCommission = txns.reduce((s, t) => s + t.estimated_commission, 0);
-      const deductions = failedTxns.reduce((s, t) => s + t.amount * 0.01, 0); const netYield = grossCommission - deductions;
-      const margin = grossVolume > 0 ? (netYield / grossVolume * 100) : 0;
-      document.getElementById('slip-volume').textContent = formatFCFA(grossVolume); document.getElementById('slip-success').textContent = successTxns.length;
-      document.getElementById('slip-failed').textContent = failedTxns.length; document.getElementById('slip-commission').textContent = formatFCFA(grossCommission);
-      document.getElementById('slip-deductions').textContent = '-' + formatFCFA(Math.round(deductions)); document.getElementById('slip-net').textContent = formatFCFA(Math.round(netYield));
-      document.getElementById('slip-margin').textContent = margin.toFixed(2) + '%'; renderChart();
+    // ============================================================
+    // INIT
+    // ============================================================
+    function initApp() {
+      updateHeaderAgent(); renderDashboard(); lucide.createIcons();
     }
 
-    function renderChart() {
-      const segments = getChartSegments(state.selectedPeriod);
-      const dataK = segments.map(seg => Math.round(state.transactions.filter(t => { const d = new Date(t.timestamp); return d >= seg.start && d <= seg.end && t.status === 'Success'; }).reduce((s, t) => s + t.amount, 0) / 1000));
-      if (state.chartInstance) { state.chartInstance.data.labels = segments.map(s => s.label); state.chartInstance.data.datasets[0].data = dataK; state.chartInstance.update('none'); return; }
-      state.chartInstance = new Chart(document.getElementById('trend-chart').getContext('2d'), {
-        type: 'bar', data: { labels: segments.map(s => s.label), datasets: [{ label: 'Volume (K FCFA)', data: dataK, backgroundColor: 'rgba(0,230,118,0.3)', borderColor: '#00E676', borderWidth: 1.5, borderRadius: 6, borderSkipped: false, maxBarThickness: 40 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#141C2C', borderColor: '#243049', borderWidth: 1, titleColor: '#8B95A8', bodyColor: '#FFFFFF', bodyFont: { family: 'JetBrains Mono', weight: 'bold' }, padding: 10, cornerRadius: 8, callbacks: { label: ctx => formatFCFA(ctx.parsed.y * 1000) } } },
-          scales: { x: { grid: { display: false }, ticks: { color: '#4E5A6E', font: { size: 11, family: 'Space Grotesk', weight: '600' } }, border: { display: false } }, y: { grid: { color: 'rgba(36,48,73,0.5)', drawTicks: false }, ticks: { color: '#4E5A6E', font: { size: 10, family: 'JetBrains Mono' }, padding: 8, callback: v => v + 'K' }, border: { display: false }, beginAtZero: true } } }
-      });
-    }
-
-    document.querySelectorAll('#period-pills .pill').forEach(pill => { pill.addEventListener('click', () => { state.selectedPeriod = pill.dataset.period; document.querySelectorAll('#period-pills .pill').forEach(p => { p.className = 'pill ' + (p.dataset.period === state.selectedPeriod ? 'pill-active' : 'pill-inactive'); }); renderReports(); }); });
-    function downloadSlip() { window.print(); }
-
-    /* RECONCILIATION */
-    function changeReconDate(delta) { state.reconDate.setDate(state.reconDate.getDate() + delta); if (state.reconDate > new Date()) state.reconDate = new Date(); renderReconciliation(); }
-    function renderReconciliation() {
-      const d = state.reconDate; const ds = dateStr(d); document.getElementById('recon-date').textContent = dateLabel(d);
-      const dayTxns = state.transactions.filter(t => dateStr(new Date(t.timestamp)) === ds); const successTxns = dayTxns.filter(t => t.status === 'Success');
-      const cashInTotal = successTxns.filter(t => t.type === 'Cash-In').reduce((s, t) => s + t.amount, 0);
-      const cashOutTotal = successTxns.filter(t => t.type === 'Cash-Out').reduce((s, t) => s + t.amount, 0);
-      const floatMixNet = successTxns.filter(t => t.type === 'Float-Mix').reduce((s, t) => s + t.amount, 0);
-      const prevDay = new Date(d); prevDay.setDate(prevDay.getDate() - 1);
-      const prevBal = state.balances.find(b => b.date === dateStr(prevDay)); const todayBal = state.balances.find(b => b.date === ds);
-      const openCash = todayBal ? todayBal.opening_cash : (prevBal ? prevBal.closing_cash : 150000);
-      const openFloat = todayBal ? todayBal.opening_float : (prevBal ? prevBal.closing_float : 400000);
-      document.getElementById('recon-open-cash').textContent = formatFCFA(openCash); document.getElementById('recon-cashin').textContent = '+' + formatFCFA(cashInTotal); document.getElementById('recon-cashout').textContent = '-' + formatFCFA(cashOutTotal);
-      document.getElementById('recon-expected-cash').textContent = formatFCFA(openCash + cashInTotal - cashOutTotal);
-      document.getElementById('recon-open-float').textContent = formatFCFA(openFloat); document.getElementById('recon-floatmix').textContent = (floatMixNet >= 0 ? '+' : '') + formatFCFA(floatMixNet);
-      document.getElementById('recon-expected-float').textContent = formatFCFA(openFloat + floatMixNet);
-      document.getElementById('recon-actual-cash').value = todayBal ? todayBal.closing_cash.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '';
-      document.getElementById('recon-actual-float').value = todayBal ? todayBal.closing_float.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '';
-      document.getElementById('recon-actual-cash').dataset.expected = openCash + cashInTotal - cashOutTotal;
-      document.getElementById('recon-actual-float').dataset.expected = openFloat + floatMixNet;
-      calcDiscrepancy(); renderReconHistory();
-    }
-    function calcDiscrepancy() {
-      ['cash', 'float'].forEach(type => { const input = document.getElementById('recon-actual-' + type); const expected = parseFloat(input.dataset.expected) || 0; const actual = parseAmount(input.value); const disc = actual - expected; const el = document.getElementById('recon-disc-' + type);
-        el.textContent = (disc >= 0 ? '+' : '') + formatFCFA(disc); el.style.color = disc === 0 ? '#8B95A8' : disc > 0 ? '#00E676' : '#FF5252'; });
-    }
-    function saveReconciliation() {
-      const ds = dateStr(state.reconDate); const cashInput = document.getElementById('recon-actual-cash'); const floatInput = document.getElementById('recon-actual-float');
-      const actualCash = parseAmount(cashInput.value); const actualFloat = parseAmount(floatInput.value); const expectedCash = parseFloat(cashInput.dataset.expected) || 0; const expectedFloat = parseFloat(floatInput.dataset.expected) || 0;
-      if (actualCash === 0 && actualFloat === 0) { toast('Please enter closing values', 'error'); return; }
-      const prevDay = new Date(state.reconDate); prevDay.setDate(prevDay.getDate() - 1); const prevBal = state.balances.find(b => b.date === dateStr(prevDay));
-      const balance = { date: ds, opening_cash: prevBal ? prevBal.closing_cash : 150000, opening_float: prevBal ? prevBal.closing_float : 400000, closing_cash: actualCash || expectedCash, closing_float: actualFloat || expectedFloat, discrepancy_cash: (actualCash || expectedCash) - expectedCash, discrepancy_float: (actualFloat || expectedFloat) - expectedFloat };
-      const idx = state.balances.findIndex(b => b.date === ds); if (idx >= 0) state.balances[idx] = balance; else state.balances.unshift(balance);
-      state.balances.sort((a, b) => b.date.localeCompare(a.date)); saveBalances();
-      const totalDisc = balance.discrepancy_cash + balance.discrepancy_float;
-      toast(totalDisc === 0 ? 'Reconciliation saved — balanced' : totalDisc < 0 ? 'Reconciliation saved — loss of ' + formatFCFA(Math.abs(totalDisc)) : 'Reconciliation saved — surplus of ' + formatFCFA(totalDisc), totalDisc === 0 ? 'success' : totalDisc < 0 ? 'error' : 'info');
-      renderReconciliation();
-    }
-    function renderReconHistory() {
-      const container = document.getElementById('recon-history'); const history = state.balances.slice(0, 7);
-      if (history.length === 0) { container.innerHTML = ''; return; }
-      container.innerHTML = `<h3 class="text-sm font-bold text-tx-p mb-3 mt-2">Previous Closings</h3><div class="flex flex-col gap-2">${history.map(b => {
-        const d = new Date(b.date + 'T12:00:00'); const totalDisc = (b.discrepancy_cash || 0) + (b.discrepancy_float || 0);
-        const discColor = totalDisc === 0 ? 'text-tx-m' : totalDisc > 0 ? 'text-ag-green' : 'text-ag-red';
-        const discIcon = totalDisc === 0 ? 'fa-equals' : totalDisc > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
-        return `<div class="card px-4 py-3 flex items-center justify-between"><div><p class="text-sm font-bold text-tx-p">${dateLabel(d)}</p><p class="text-[11px] text-tx-m font-mono">Cash: ${formatFCFAShort(b.closing_cash)} · Float: ${formatFCFAShort(b.closing_float)}</p></div><div class="flex items-center gap-1.5 ${discColor}"><i class="fa-solid ${discIcon} text-[10px]"></i><span class="font-mono font-bold text-xs">${totalDisc === 0 ? 'Balanced' : (totalDisc > 0 ? '+' : '') + formatFCFAShort(totalDisc)}</span></div></div>`;
-      }).join('')}</div>`;
-    }
-
-    /* KEYBOARD & EVENTS */
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('txn-modal').classList.contains('hidden')) closeModal(); if (e.key === 'Enter' && !document.getElementById('txn-modal').classList.contains('hidden') && document.activeElement.id === 'txn-txid') submitTransaction(); });
-    window.addEventListener('online', () => { updateSyncBadge(); simulateSync(); toast('Back online — syncing', 'info'); });
-    window.addEventListener('offline', () => { updateSyncBadge(); toast('You are offline — transactions will queue', 'error'); });
-
-    /* SERVICE WORKER REGISTRATION FOR OFFLINE PWA */
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        // Create a dynamic blob service worker to cache CDN assets for true offline support
-        const swCode = `
-          const CACHE_NAME = 'agenttrack-v1';
-          const URLS_TO_CACHE = [
-            './',
-            './index.html',
-            './manifest.json',
-            'https://cdn.tailwindcss.com',
-            'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
-            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
-            'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap'
-          ];
-          self.addEventListener('install', event => {
-            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(URLS_TO_CACHE)));
-            self.skipWaiting();
-          });
-          self.addEventListener('fetch', event => {
-            event.respondWith(caches.match(event.request).then(response => response || fetch(event.request).catch(() => caches.match('./index.html'))));
-          });
-        `;
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).catch(() => {
-          // Fallback silently if blob registration fails in certain strict browsers
-        });
-      });
-    }
-
-    /* INIT */
-    function init() {
-      if (!localStorage.getItem(STORAGE_KEYS.INIT)) {
-        state.transactions = generateSeedData(); state.balances = generateSeedBalances();
-        saveTransactions(); saveBalances(); localStorage.setItem(STORAGE_KEYS.INIT, 'true');
-      } else { state.transactions = loadTransactions(); state.balances = loadBalances(); }
-      updateSyncBadge(); renderDashboard(); setInterval(simulateSync, 30000);
-    }
-    init();
+    (function init() {
+      lucide.createIcons();
+      const activeId = getActiveId();
+      const agents = getAgents();
+      if (activeId && agents.find(a => a.id === activeId)) {
+        document.getElementById('login-gate').style.display = 'none';
+        initApp();
+      } else {
+        setActiveId(null);
+        renderLoginGate();
+        lucide.createIcons();
+      }
+    })();
   </script>
 </body>
+
 </html>
