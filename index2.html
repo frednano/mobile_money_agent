@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+    <title>Orange POS Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { om: { 500: '#FF6B00', 600: '#E56100', 700: '#CC5500' }, sf: { 900: '#0A0A0A', 800: '#111', 700: '#151515', 600: '#1A1A1A', 500: '#1E1E1E', 400: '#252525', 300: '#333' }, gain: '#00E676', loss: '#FF1744', cout: '#FF9100' }, fontFamily: { display: ['Space Grotesk', 'sans-serif'], body: ['DM Sans', 'sans-serif'] } } } }
+    </script>
+    <style>
+        :root {
+            --bg: #0A0A0A;
+            --fg: #FFF;
+            --muted: #9E9E9E;
+            --accent: #FF6B00;
+            --card: #151515;
+            --border: #2A2A2A;
+            --gain: #00E676;
+            --loss: #FF1744;
+            --cout: #FF9100
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased
+        }
+
+        #app {
+            position: relative;
+            z-index: 1
+        }
+
+        #app::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at 50% -10%, rgba(255, 107, 0, 0.07) 0%, transparent 55%), radial-gradient(ellipse at 80% 90%, rgba(0, 230, 118, 0.03) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0
+        }
+
+        ::-webkit-scrollbar {
+            width: 3px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+            font-family: 'Space Grotesk', monospace
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1
+            }
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(.95);
+                opacity: 0
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        @keyframes streamIn {
+            from {
+                transform: translateX(-24px);
+                opacity: 0
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1
+            }
+        }
+
+        @keyframes toastIn {
+            from {
+                transform: translateY(-100%);
+                opacity: 0
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1
+            }
+        }
+
+        @keyframes toastOut {
+            from {
+                transform: translateY(0);
+                opacity: 1
+            }
+
+            to {
+                transform: translateY(-100%);
+                opacity: 0
+            }
+        }
+
+        @keyframes pulseGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(255, 107, 0, 0.25)
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(255, 107, 0, 0.45)
+            }
+        }
+
+        @keyframes gateOut {
+            from {
+                opacity: 1;
+                transform: scale(1)
+            }
+
+            to {
+                opacity: 0;
+                transform: scale(1.02)
+            }
+        }
+
+        @keyframes gateIn {
+            from {
+                opacity: 0;
+                transform: scale(.98)
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1)
+            }
+        }
+
+        @keyframes dotPop {
+            0% {
+                transform: scale(0)
+            }
+
+            60% {
+                transform: scale(1.2)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .anim-fade-slide {
+            animation: fadeSlide .35s cubic-bezier(.16, 1, .3, 1) forwards
+        }
+
+        .anim-stream {
+            animation: streamIn .4s cubic-bezier(.16, 1, .3, 1) both
+        }
+
+        .anim-pulse {
+            animation: pulseGlow 2.5s ease-in-out infinite
+        }
+
+        .view {
+            display: none
+        }
+
+        .view.active {
+            display: block;
+            animation: fadeIn .2s ease-out
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .72);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+            display: none;
+            align-items: flex-end;
+            justify-content: center
+        }
+
+        .modal-overlay.open {
+            display: flex
+        }
+
+        .modal-sheet {
+            background: #151515;
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 448px;
+            max-height: 92vh;
+            overflow-y: auto;
+            animation: slideUp .38s cubic-bezier(.16, 1, .3, 1) forwards
+        }
+
+        .modal-overlay.center {
+            align-items: center;
+            padding: 20px
+        }
+
+        .modal-overlay.center .modal-sheet {
+            border-radius: 16px;
+            max-height: 80vh;
+            animation: scaleIn .3s cubic-bezier(.16, 1, .3, 1) forwards
+        }
+
+        .field-input {
+            background: #1E1E1E;
+            border: 1.5px solid #333;
+            border-radius: 10px;
+            padding: 13px 14px;
+            color: #fff;
+            font-size: 15px;
+            width: 100%;
+            font-family: 'Space Grotesk', monospace;
+            transition: border-color .2s;
+            outline: none
+        }
+
+        .field-input:focus {
+            border-color: var(--accent)
+        }
+
+        .field-input.err {
+            border-color: var(--loss)
+        }
+
+        .field-input::placeholder {
+            color: #555
+        }
+
+        .btn-cta {
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            padding: 16px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform .12s, box-shadow .15s;
+            font-family: 'DM Sans', sans-serif;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px
+        }
+
+        .btn-cta:active {
+            transform: scale(.97)
+        }
+
+        .btn-sec {
+            background: #252525;
+            color: #ccc;
+            font-weight: 600;
+            border: 1.5px solid #333;
+            border-radius: 12px;
+            padding: 13px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform .12s, background .15s;
+            font-family: 'DM Sans', sans-serif;
+            width: 100%
+        }
+
+        .btn-sec:active {
+            transform: scale(.97);
+            background: #333
+        }
+
+        .slip-card {
+            background: linear-gradient(145deg, #1A1A1A 0%, #101010 100%);
+            border: 1px solid #2A2A2A;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden
+        }
+
+        .slip-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--gain))
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 6px 12px;
+            cursor: pointer;
+            color: #555;
+            transition: color .2s;
+            border: none;
+            background: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .3px
+        }
+
+        .nav-btn.active {
+            color: var(--accent)
+        }
+
+        .nav-btn:active {
+            opacity: .6
+        }
+
+        .toast {
+            animation: toastIn .3s ease-out forwards;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
+            max-width: 92%
+        }
+
+        .toast.success {
+            background: #14291A;
+            color: var(--gain);
+            border: 1px solid #1E4A28
+        }
+
+        .toast.error {
+            background: #2E1414;
+            color: var(--loss);
+            border: 1px solid #4A1E1E
+        }
+
+        .toast.info {
+            background: #141E2E;
+            color: #64B5F6;
+            border: 1px solid #1E2E4A
+        }
+
+        .toast.out {
+            animation: toastOut .3s ease-in forwards
+        }
+
+        .rtab {
+            padding: 8px 13px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #666;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all .2s;
+            text-transform: uppercase;
+            letter-spacing: .5px
+        }
+
+        .rtab.active {
+            color: #fff;
+            background: var(--accent)
+        }
+
+        .rtab:active {
+            opacity: .7
+        }
+
+        .stream-item {
+            border-left: 3px solid transparent;
+            padding: 10px 12px;
+            background: #111;
+            border-radius: 0 8px 8px 0
+        }
+
+        .stream-item.t-cashin {
+            border-left-color: var(--gain)
+        }
+
+        .stream-item.t-cashout {
+            border-left-color: var(--cout)
+        }
+
+        .stream-item.t-loss {
+            border-left-color: var(--loss)
+        }
+
+        .denom-input {
+            background: #1E1E1E;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #fff;
+            font-size: 15px;
+            width: 72px;
+            text-align: center;
+            font-family: 'Space Grotesk', monospace;
+            outline: none;
+            transition: border-color .2s
+        }
+
+        .denom-input:focus {
+            border-color: var(--accent)
+        }
+
+        .gl-bar {
+            height: 26px;
+            border-radius: 6px;
+            transition: width .7s cubic-bezier(.16, 1, .3, 1);
+            min-width: 4px
+        }
+
+        .rate-ring {
+            transform: rotate(-90deg)
+        }
+
+        .pin-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #444;
+            transition: all .15s ease-out
+        }
+
+        .pin-dot.filled {
+            animation: dotPop .2s ease-out;
+            border-color: var(--accent);
+            background: var(--accent)
+        }
+
+        .gate-exit {
+            animation: gateOut .35s ease-in forwards;
+            pointer-events: none
+        }
+
+        .gate-enter {
+            animation: gateIn .35s ease-out forwards
+        }
+
+        .agent-card-login {
+            background: #151515;
+            border: 1.5px solid #222;
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: border-color .2s, background .15s
+        }
+
+        .agent-card-login:active {
+            background: #1A1A1A;
+            border-color: #333
+        }
+
+        .prof-action {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background .15s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-family: 'DM Sans', sans-serif
+        }
+
+        .prof-action:active {
+            background: #1E1E1E
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== LOGIN GATE ===== -->
+    <div id="login-gate" class="fixed inset-0 z-[200] flex flex-col" style="background:#0A0A0A">
+        <div class="absolute top-[-80px] left-1/2 -translate-x-1/2 w-96 h-96 rounded-full pointer-events-none"
+            style="background:radial-gradient(circle,rgba(255,107,0,0.1),transparent 65%)"></div>
+        <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+                style="background:var(--accent);box-shadow:0 8px 32px rgba(255,107,0,0.3)">
+                <i data-lucide="wallet" class="w-8 h-8 text-white"></i>
+            </div>
+            <h1 class="font-display font-bold text-2xl text-white mb-1">OM Agent</h1>
+            <p class="text-sm mb-8" style="color:#888">POS Operations Tracker</p>
+            <div id="login-content" class="w-full max-w-sm"></div>
+        </div>
+        <p class="text-center text-[10px] pb-6" style="color:#333">v1.0 — Local-first, no server required</p>
+    </div>
+
+    <!-- ===== PIN MODAL ===== -->
+    <div id="modal-pin" class="modal-overlay center" style="display:none;z-index:250">
+        <div class="modal-sheet p-6 text-center" style="max-width:340px">
+            <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3" id="pin-avatar-circle"
+                style="background:var(--accent)">
+                <span id="pin-avatar-text" class="font-display font-bold text-lg text-white">AN</span>
+            </div>
+            <p id="pin-agent-name" class="font-display font-bold text-base text-white mb-1"></p>
+            <p class="text-xs mb-6" style="color:#888">Enter your 4-digit PIN</p>
+            <div class="flex gap-5 justify-center mb-6" id="pin-dots">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+            <input id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off"
+                class="absolute opacity-0" style="width:1px;height:1px;pointer-events:none">
+            <p id="pin-error" class="text-xs mb-4 hidden" style="color:var(--loss)"></p>
+            <button onclick="closePinModal()" class="btn-sec text-sm" style="padding:10px">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ===== MAIN APP ===== -->
+    <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative">
+
+        <!-- HEADER -->
+        <header class="sticky top-0 z-40 px-4 pt-3 pb-2 flex items-center justify-between"
+            style="background:linear-gradient(180deg,#0A0A0A 60%,transparent)">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent)">
+                    <i data-lucide="wallet" class="w-4 h-4 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-base leading-tight text-white">OM Agent</h1>
+                    <p class="text-[10px] font-medium tracking-wide" style="color:var(--muted)">POS OPERATIONS TRACKER
+                    </p>
+                </div>
+            </div>
+            <button onclick="openProfile()" class="flex items-center gap-2.5 cursor-pointer"
+                style="background:none;border:none" aria-label="Profile">
+                <div class="text-right hidden sm:block">
+                    <p id="header-agent-name" class="text-[11px] font-semibold text-white leading-tight"></p>
+                    <p class="text-[9px]" style="color:#888">View Profile</p>
+                </div>
+                <div id="header-avatar"
+                    class="w-9 h-9 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0"
+                    style="background:linear-gradient(135deg,#FF6B00,#CC5500)"></div>
+            </button>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 overflow-y-auto pb-24 px-4">
+
+            <!-- DASHBOARD VIEW -->
+            <section id="view-dashboard" class="view active">
+                <div class="grid grid-cols-3 gap-2.5 mb-5">
+                    <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+                        <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:#888">DIGITAL FLOAT</p>
+                        <p id="dash-digital" class="num font-display font-bold text-sm text-white leading-tight">0</p>
+                        <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
+                    </div>
+                    <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+                        <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:#888">DRAWER CASH</p>
+                        <p id="ash-physical" class="num font-display font-bold text-sm text-white leading-tight">0</p>
+                        <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
+                    </div>
+                    <div class="rounded-xl p-3" style="background:#151515;border:1px solid #222">
+                        <p class="text-[10px] font-semibold tracking-wide mb-1" style="color:var(--accent)">TODAY COMM.
+                        </p>
+                        <p id="dash-comm" class="num font-display font-bold text-sm leading-tight"
+                            style="color:var(--gain)">0</p>
+                        <p class="text-[9px] mt-0.5" style="color:#666">XAF</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <button onclick="openLogModal('CASH_IN')" class="btn-cta anim-pulse"
+                        style="background:linear-gradient(135deg,#00C853,#009624);color:#fff;box-shadow:0 4px 20px rgba(0,200,83,.25)">
+                        <i data-lucide="arrow-down-left" class="w-5 h-5"></i>LOG CASH-IN
+                    </button>
+                    <button onclick="openLogModal('CASH_OUT')" class="btn-cta"
+                        style="background:linear-gradient(135deg,#FF9100,#E65100);color:#fff;box-shadow:0 4px 20px rgba(255,145,0,.25)">
+                        <i data-lucide="arrow-up-right" class="w-5 h-5"></i>LOG CASH-OUT
+                    </button>
+                </div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-display font-bold text-sm text-white">LIVE OPERATION STREAM</h2>
+                    <span id="dash-date" class="text-[11px] font-medium num" style="color:#666"></span>
+                </div>
+                <div id="stream-list" class="flex flex-col gap-2"></div>
+                <div id="stream-empty" class="hidden text-center py-10">
+                    <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3" style="color:#333"></i>
+                    <p class="text-sm" style="color:#555">No operations logged today</p>
+                </div>
+            </section>
+
+            <!-- REPORTS VIEW -->
+            <section id="view-reports" class="view">
+                <h2 class="font-display font-bold text-base text-white mb-3">RESULT SLIP CENTER</h2>
+                <div class="flex gap-1.5 mb-4 overflow-x-auto pb-1 -mx-1 px-1"
+                    style="scrollbar-width:none;-ms-overflow-style:none">
+                    <button class="rtab active" data-period="week" onclick="switchReportTab('week',this)">Week</button>
+                    <button class="rtab" data-period="month" onclick="switchReportTab('month',this)">Month</button>
+                    <button class="rtab" data-period="sequence"
+                        onclick="switchReportTab('sequence',this)">Sequence</button>
+                    <button class="rtab" data-period="semester"
+                        onclick="switchReportTab('semester',this)">Semester</button>
+                    <button class="rtab" data-period="year" onclick="switchReportTab('year',this)">Year</button>
+                </div>
+                <div id="slip-card" class="slip-card p-4 mb-3">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-[10px] font-bold tracking-widest" style="color:var(--accent)">PERFORMANCE
+                                SLIP</p>
+                            <p id="slip-period-label" class="font-display font-bold text-sm text-white mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <p class="text-[9px] font-semibold" style="color:#666">NET YIELD</p>
+                            <p id="slip-net-yield" class="num font-display font-bold text-lg" style="color:var(--gain)">
+                                +0</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 mb-4">
+                        <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+                            <p class="text-[9px] font-bold tracking-wider" style="color:#666">TOTAL VOLUME</p>
+                            <p id="slip-volume" class="num font-display font-bold text-base text-white mt-1">0</p>
+                        </div>
+                        <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+                            <p class="text-[9px] font-bold tracking-wider" style="color:#666">GROSS COMMISSION</p>
+                            <p id="slip-commission" class="num font-display font-bold text-base mt-1"
+                                style="color:var(--accent)">0</p>
+                        </div>
+                        <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+                            <p class="text-[9px] font-bold tracking-wider" style="color:#666">LOGGED LOSSES</p>
+                            <p id="slip-losses" class="num font-display font-bold text-base mt-1"
+                                style="color:var(--loss)">-0</p>
+                        </div>
+                        <div class="rounded-lg p-3" style="background:#0D0D0D;border:1px solid #1E1E1E">
+                            <p class="text-[9px] font-bold tracking-wider" style="color:#666">SUCCESS RATE</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <svg width="32" height="32" class="rate-ring">
+                                    <circle cx="16" cy="16" r="13" fill="none" stroke="#252525" stroke-width="3" />
+                                    <circle id="slip-rate-ring" cx="16" cy="16" r="13" fill="none" stroke="var(--gain)"
+                                        stroke-width="3" stroke-linecap="round" stroke-dasharray="81.68"
+                                        stroke-dashoffset="81.68" style="transition:stroke-dashoffset .8s ease-out" />
+                                </svg>
+                                <span id="slip-rate-text"
+                                    class="num font-display font-bold text-base text-white">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-[10px] font-bold tracking-wider mb-2" style="color:#666">GAINS vs LOSSES</p>
+                        <div class="rounded-lg overflow-hidden" style="background:#0D0D0D">
+                            <div class="flex h-7">
+                                <div id="slip-gain-bar" class="gl-bar" style="background:var(--gain);width:50%"></div>
+                                <div id="slip-loss-bar" class="gl-bar" style="background:var(--loss);width:50%"></div>
+                            </div>
+                            <div class="flex justify-between px-3 py-1.5">
+                                <span id="slip-gain-label" class="num text-[10px] font-semibold"
+                                    style="color:var(--gain)">0</span>
+                                <span id="slip-loss-label" class="num text-[10px] font-semibold"
+                                    style="color:var(--loss)">-0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <p class="text-[10px] font-bold tracking-wider mb-2" style="color:#666">NET YIELD TREND</p>
+                        <div class="rounded-lg p-2" style="background:#0D0D0D;border:1px solid #1E1E1E;height:180px">
+                            <canvas id="trend-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="exportReport()" class="btn-sec flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i>Export Report
+                </button>
+            </section>
+
+            <!-- RECONCILIATION VIEW -->
+            <section id="view-reconcile" class="view">
+                <h2 class="font-display font-bold text-base text-white mb-1">END-OF-DAY RECONCILIATION</h2>
+                <p class="text-xs mb-4" style="color:#666">Count physical notes and coins in your drawer</p>
+                <div class="rounded-xl p-4 mb-4" style="background:#151515;border:1px solid #222">
+                    <p class="text-[10px] font-bold tracking-wider mb-2" style="color:var(--accent)">NOTES</p>
+                    <div id="denom-notes"></div>
+                    <p class="text-[10px] font-bold tracking-wider mb-2 mt-3" style="color:var(--accent)">COINS</p>
+                    <div id="denom-coins"></div>
+                </div>
+                <div class="rounded-xl p-4 mb-4" style="background:#151515;border:1px solid #222">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold" style="color:#888">Physical Cash Counted</span>
+                        <span id="recon-physical" class="num font-display font-bold text-sm text-white">0 XAF</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold" style="color:#888">Theoretical Cash</span>
+                        <span id="recon-theoretical" class="num font-display font-bold text-sm text-white">0 XAF</span>
+                    </div>
+                    <div class="h-px my-2" style="background:#2A2A2A"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold" style="color:#ccc">Discrepancy</span>
+                        <span id="recon-discrepancy" class="num font-display font-bold text-base text-white">0
+                            XAF</span>
+                    </div>
+                </div>
+                <button onclick="submitReconciliation()" class="btn-cta" style="background:var(--accent);color:#fff">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>Submit Reconciliation
+                </button>
+                <div class="mt-6">
+                    <h3 class="font-display font-bold text-sm text-white mb-3">RECONCILIATION HISTORY</h3>
+                    <div id="recon-history" class="flex flex-col gap-2"></div>
+                    <div id="recon-hist-empty" class="hidden text-center py-6">
+                        <p class="text-xs" style="color:#555">No reconciliations recorded yet</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- BOTTOM NAV -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 flex items-center justify-around py-1.5 pb-2"
+            style="background:linear-gradient(180deg,rgba(10,10,10,.85),#0A0A0A);border-top:1px solid #1A1A1A;backdrop-filter:blur(12px)">
+            <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard',this)"
+                aria-label="Dashboard">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>Dashboard
+            </button>
+            <button class="nav-btn" data-view="reports" onclick="switchView('reports',this)" aria-label="Reports">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>Reports
+            </button>
+            <button class="nav-btn" data-view="reconcile" onclick="switchView('reconcile',this)" aria-label="Reconcile">
+                <i data-lucide="calculator" class="w-5 h-5"></i>Reconcile
+            </button>
+        </nav>
+
+        <!-- PROFILE MODAL -->
+        <div id="modal-profile" class="modal-overlay" onclick="if(event.target===this)closeProfile()">
+            <div class="modal-sheet" style="max-height:88vh">
+                <div class="sticky top-0 z-10 flex items-center justify-between px-5 pt-4 pb-3"
+                    style="background:#151515;border-bottom:1px solid #222">
+                    <h3 id="profile-modal-title" class="font-display font-bold text-lg text-white">Profile</h3>
+                    <button onclick="closeProfile()" class="w-8 h-8 rounded-full flex items-center justify-center"
+                        style="background:#252525" aria-label="Close">
+                        <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
+                    </button>
+                </div>
+                <div id="profile-content" class="p-5"></div>
+            </div>
+        </div>
+
+        <!-- LOG MODAL -->
+        <div id="modal-log" class="modal-overlay" onclick="if(event.target===this)closeLogModal()">
+            <div class="modal-sheet p-5">
+                <div class="flex items-center justify-between mb-5">
+                    <h3 id="log-modal-title" class="font-display font-bold text-lg text-white"></h3>
+                    <button onclick="closeLogModal()" class="w-8 h-8 rounded-full flex items-center justify-center"
+                        style="background:#252525" aria-label="Close">
+                        <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
+                    </button>
+                </div>
+                <form id="log-form" onsubmit="handleLogSubmit(event)" novalidate>
+                    <input type="hidden" id="log-type">
+                    <div class="mb-4">
+                        <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">AMOUNT
+                            (XAF)</label>
+                        <input id="log-amount" type="text" inputmode="numeric" class="field-input"
+                            placeholder="e.g. 10000" autocomplete="off">
+                        <p id="err-amount" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CUSTOMER
+                            PHONE (9 digits)</label>
+                        <input id="log-phone" type="tel" inputmode="numeric" class="field-input"
+                            placeholder="e.g. 690123456" maxlength="9" autocomplete="off">
+                        <p id="err-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">TRANSACTION
+                            ID</label>
+                        <input id="log-txid" type="text" class="field-input" placeholder="e.g. OM2025010112345"
+                            autocomplete="off">
+                        <p id="err-txid" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+                    </div>
+                    <div class="rounded-lg p-3 mb-5 flex items-center justify-between"
+                        style="background:#0D0D0D;border:1px solid #1E1E1E">
+                        <span class="text-[11px] font-semibold" style="color:#888">Estimated Agent Commission</span>
+                        <span id="log-commission-preview" class="num font-display font-bold text-sm"
+                            style="color:var(--gain)">0 XAF</span>
+                    </div>
+                    <button type="submit" class="btn-cta" style="background:var(--accent);color:#fff">
+                        <i data-lucide="check" class="w-5 h-5"></i>Confirm Transaction
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- DISCREPANCY ALERT MODAL -->
+        <div id="modal-discrepancy" class="modal-overlay center" style="display:none">
+            <div class="modal-sheet p-5 text-center">
+                <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
+                    style="background:rgba(255,23,68,.12)">
+                    <i data-lucide="alert-triangle" class="w-7 h-7" style="color:var(--loss)"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-white mb-2">Negative Discrepancy Detected</h3>
+                <p class="text-sm mb-1" style="color:#aaa">Your physical cash is short by:</p>
+                <p id="disc-amount" class="num font-display font-bold text-2xl mb-4" style="color:var(--loss)"></p>
+                <p class="text-xs mb-5" style="color:#777">You can approve this variance as an operational loss, or
+                    re-count your cash drawer before submitting.</p>
+                <div class="flex flex-col gap-2.5">
+                    <button onclick="approveLoss()" class="btn-cta" style="background:var(--loss);color:#fff">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i>Approve as Loss
+                    </button>
+                    <button onclick="closeDiscModal()" class="btn-sec">Re-count Cash Drawer</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS MODAL -->
+        <div id="modal-settings" class="modal-overlay" onclick="if(event.target===this)closeSettings()">
+            <div class="modal-sheet p-5">
+                <div class="flex items-center justify-between mb-5">
+                    <h3 class="font-display font-bold text-lg text-white">Daily Configuration</h3>
+                    <button onclick="closeSettings()" class="w-8 h-8 rounded-full flex items-center justify-center"
+                        style="background:#252525" aria-label="Close">
+                        <i data-lucide="x" class="w-4 h-4" style="color:#888"></i>
+                    </button>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">OPENING DIGITAL
+                        FLOAT (XAF)</label>
+                    <input id="set-digital" type="text" inputmode="numeric" class="field-input"
+                        placeholder="e.g. 200000">
+                </div>
+                <div class="mb-5">
+                    <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">OPENING PHYSICAL
+                        CASH (XAF)</label>
+                    <input id="set-physical" type="text" inputmode="numeric" class="field-input"
+                        placeholder="e.g. 200000">
+                </div>
+                <button onclick="saveSettings()" class="btn-cta" style="background:var(--accent);color:#fff">
+                    <i data-lucide="save" class="w-5 h-5"></i>Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"
+        class="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col items-center gap-2 w-full max-w-md px-4">
+    </div>
+
+    <script>
+        // ============================================================
+        // UTILITIES
+        // ============================================================
+        function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16) }) }
+        function fmtXAF(n) { const a = Math.abs(Math.round(n)), s = a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : (n > 0 ? '+' : '')) + s + ' XAF' }
+        function fmtShort(n) { const a = Math.abs(Math.round(n)), s = a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : (n > 0 ? '+' : '')) + s }
+        function fmtTime(d) { return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }
+        function fmtDate(d) { return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }
+        function dayRange(d) { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate()), e = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999); return { start: s, end: e } }
+        function getInitials(n) { return n.split(' ').map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '??' }
+        const AVATAR_GRADS = [['#FF6B00', '#CC5500'], ['#00C853', '#009624'], ['#2979FF', '#1565C0'], ['#FF1744', '#C62828'], ['#AA00FF', '#7B1FA2'], ['#00BCD4', '#00838F'], ['#FFD600', '#F9A825'], ['#FF6D00', '#E65100'], ['#76FF03', '#64DD17'], ['#F50057', '#C51162']];
+        function avatarGrad(id) { let h = 0; for (let i = 0; i < id.length; i++)h = id.charCodeAt(i) + ((h << 5) - h); return AVATAR_GRADS[Math.abs(h) % AVATAR_GRADS.length] }
+        function avatarStyle(id) { const g = avatarGrad(id); return `background:linear-gradient(135deg,${g[0]},${g[1]})` }
+
+        // ============================================================
+        // AGENT MANAGEMENT
+        // ============================================================
+        const AGENT_LIST_KEY = 'om_agents_list';
+        const ACTIVE_AGENT_KEY = 'om_active_agent_id';
+
+        function getAgents() { try { return JSON.parse(localStorage.getItem(AGENT_LIST_KEY)) || [] } catch { return [] } }
+        function saveAgents(a) { localStorage.setItem(AGENT_LIST_KEY, JSON.stringify(a)) }
+        function getActiveId() { return localStorage.getItem(ACTIVE_AGENT_KEY) || null }
+        function setActiveId(id) { if (id) localStorage.setItem(ACTIVE_AGENT_KEY, id); else localStorage.removeItem(ACTIVE_AGENT_KEY) }
+        function getActiveAgent() { const id = getActiveId(); if (!id) return null; return getAgents().find(a => a.id === id) || null }
+
+        function createAgentProfile(data) {
+            const agents = getAgents();
+            const agent = { id: uuid(), name: data.name, phone: data.phone, pin: data.pin, createdAt: new Date().toISOString() };
+            agents.push(agent); saveAgents(agents);
+            // Initialize agent-scoped config
+            saveAgentConfig(agent.id, { openingDigitalFloat: 200000, openingPhysicalCash: 200000 });
+            return agent;
+        }
+        function updateAgentProfile(id, data) {
+            const agents = getAgents();
+            const idx = agents.findIndex(a => a.id === id);
+            if (idx === -1) return; Object.assign(agents[idx], data); saveAgents(agents);
+        }
+
+        // ============================================================
+        // AGENT-SCOPED DATA LAYER
+        // ============================================================
+        function ak(agentId, key) { return 'om_' + agentId + '_' + key }
+        function loadTx() { const id = getActiveId(); if (!id) return []; try { return JSON.parse(localStorage.getItem(ak(id, 'tx'))) || [] } catch { return [] } }
+        function saveTx(d) { const id = getActiveId(); if (id) localStorage.setItem(ak(id, 'tx'), JSON.stringify(d)) }
+        function loadRecon() { const id = getActiveId(); if (!id) return []; try { return JSON.parse(localStorage.getItem(ak(id, 'recon'))) || [] } catch { return [] } }
+        function saveRecon(d) { const id = getActiveId(); if (id) localStorage.setItem(ak(id, 'recon'), JSON.stringify(d)) }
+        function loadAgentConfig(agentId) { try { const c = JSON.parse(localStorage.getItem(ak(agentId || getActiveId(), 'cfg'))); return c || { openingDigitalFloat: 200000, openingPhysicalCash: 200000 } } catch { return { openingDigitalFloat: 200000, openingPhysicalCash: 200000 } } }
+        function saveAgentConfig(agentId, cfg) { localStorage.setItem(ak(agentId, 'cfg'), JSON.stringify(cfg)) }
+
+        function createTransaction(data) {
+            const tx = { id: uuid(), timestamp: new Date().toISOString(), type: data.type, gross_amount: data.gross_amount, customer_reference: data.customer_reference, external_tx_id: data.external_tx_id, computed_commission: data.computed_commission, status: data.status || 'SUCCESSFUL', operational_loss: data.operational_loss || 0 };
+            const all = loadTx(); all.unshift(tx); saveTx(all); return tx;
+        }
+        function createReconciliation(data) {
+            const rec = { reconciliation_id: uuid(), date: new Date().toISOString(), theoretical_cash: data.theoretical_cash, physical_cash_input: data.physical_cash_input, discrepancy: data.discrepancy, is_balanced: data.discrepancy === 0 };
+            const all = loadRecon(); all.unshift(rec); saveRecon(all); return rec;
+        }
+
+        // ============================================================
+        // COMMISSION ENGINE
+        // ============================================================
+        const COMMISSION_BRACKETS = {
+            CASH_IN: [{ min: 1, max: 5000, rate: 0.010 }, { min: 5001, max: 10000, rate: 0.008 }, { min: 10001, max: 50000, rate: 0.006 }, { min: 50001, max: 100000, rate: 0.004 }, { min: 100001, max: 200000, rate: 0.002 }, { min: 200001, max: Infinity, flat: 400 }],
+            CASH_OUT: [{ min: 1, max: 5000, rate: 0.008 }, { min: 5001, max: 10000, rate: 0.006 }, { min: 10001, max: 50000, rate: 0.005 }, { min: 50001, max: 100000, rate: 0.003 }, { min: 100001, max: Infinity, flat: 300 }],
+            BILL_PAYMENT: { flat: 100 }, FLOAT_ADJUSTMENT: { flat: 0 }
+        };
+        function calculateCommission(type, amount) {
+            if (amount <= 0) return 0;
+            if (type === 'BILL_PAYMENT') return COMMISSION_BRACKETS.BILL_PAYMENT.flat;
+            if (type === 'FLOAT_ADJUSTMENT') return 0;
+            const b = COMMISSION_BRACKETS[type]; if (!b) return 0;
+            for (const br of b) { if (br.flat !== undefined && amount >= br.min) return br.flat; if (amount >= br.min && amount <= br.max) return Math.round(amount * br.rate) }
+            return 0;
+        }
+
+        // ============================================================
+        // REPORT ENGINE
+        // ============================================================
+        function getPeriodRange(p, ref) {
+            const d = ref || new Date(), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+            switch (p) {
+                case 'week': { const dow = d.getDay(), mon = new Date(y, m, day - (dow === 0 ? 6 : dow - 1)), sun = new Date(mon); sun.setDate(mon.getDate() + 6); sun.setHours(23, 59, 59, 999); return { start: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()), end: sun, label: fmtDate(mon) + ' — ' + fmtDate(sun) } }
+                case 'month': { return { start: new Date(y, m, 1), end: new Date(y, m + 1, 0, 23, 59, 59, 999), label: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) } }
+                case 'sequence': { const ys = new Date(y, 0, 1), doy = Math.floor((d - ys) / 864e5), si = Math.floor(doy / 42), ss = new Date(y, 0, 1 + si * 42), se = new Date(y, 0, 1 + (si + 1) * 42 - 1, 23, 59, 59, 999); return { start: ss, end: se, label: 'Sequence ' + (si + 1) + ' — ' + fmtDate(ss) + ' to ' + fmtDate(se) } }
+                case 'semester': { const s = m < 6 ? 1 : 2; return { start: new Date(y, s === 1 ? 0 : 6, 1), end: new Date(y, s === 1 ? 5 : 11, s === 1 ? 30 : 31, 23, 59, 59, 999), label: 'Semester ' + s + ' — ' + fmtDate(new Date(y, s === 1 ? 0 : 6, 1)) + ' to ' + fmtDate(new Date(y, s === 1 ? 5 : 11, s === 1 ? 30 : 31)) } }
+                case 'year': { return { start: new Date(y, 0, 1), end: new Date(y, 11, 31, 23, 59, 59, 999), label: 'Year ' + y } }
+            }
+        }
+        function aggregateTransactions(s, e) {
+            const txs = loadTx(), recs = loadRecon(); let tv = 0, gc = 0, ll = 0, tt = 0, st = 0;
+            for (const tx of txs) { const td = new Date(tx.timestamp); if (td >= s && td <= e) { tt++; if (tx.status === 'SUCCESSFUL') { st++; tv += tx.gross_amount; gc += tx.computed_commission } ll += tx.operational_loss || 0 } }
+            for (const r of recs) { const rd = new Date(r.date); if (rd >= s && rd <= e && r.discrepancy < 0) ll += Math.abs(r.discrepancy) }
+            return { totalVolume: tv, grossCommissions: Math.round(gc), loggedLosses: Math.round(ll), netYield: Math.round(gc - ll), totalTx: tt, successTx: st };
+        }
+        function getDailyTrendData(p, ref) {
+            const range = getPeriodRange(p, ref), txs = loadTx(), recs = loadRecon(), labels = [], data = [];
+            const cur = new Date(range.start);
+            while (cur <= range.end) {
+                const ds = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()), de = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 23, 59, 59, 999);
+                let dc = 0, dl = 0;
+                for (const tx of txs) { const td = new Date(tx.timestamp); if (td >= ds && td <= de && tx.status === 'SUCCESSFUL') { dc += tx.computed_commission; dl += tx.operational_loss || 0 } }
+                for (const r of recs) { const rd = new Date(r.date); if (rd >= ds && rd <= de && r.discrepancy < 0) dl += Math.abs(r.discrepancy) }
+                if (p === 'semester' || p === 'year') { if (cur.getDay() === 1 || cur.getTime() === range.start.getTime()) { labels.push(cur.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })); data.push(Math.round(dc - dl)) } else if (data.length > 0) data[data.length - 1] += Math.round(dc - dl) }
+                else { labels.push(cur.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })); data.push(Math.round(dc - dl)) }
+                cur.setDate(cur.getDate() + 1);
+            }
+            return { labels, data };
+        }
+
+        // ============================================================
+        // LOGIN GATE & PIN
+        // ============================================================
+        let pinTargetAgentId = null;
+
+        function renderLoginGate() {
+            const agents = getAgents(), el = document.getElementById('login-content');
+            if (agents.length === 0) { el.innerHTML = renderCreateAgentForm('gate'); lucide.createIcons(); return }
+            el.innerHTML = `
+        <p class="text-xs font-semibold tracking-wider mb-3" style="color:#888">SELECT YOUR PROFILE</p>
+        <div class="flex flex-col gap-2.5 mb-4">${agents.map(a => `
+            <div class="agent-card-login" onclick="requestPinLogin('${a.id}')">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0" style="${avatarStyle(a.id)}">${getInitials(a.name)}</div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-display font-bold text-sm text-white truncate">${a.name}</p>
+                    <p class="num text-xs" style="color:#888">${a.phone}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 flex-shrink-0" style="color:#444"></i>
+            </div>`).join('')}
+        </div>
+        <button onclick="showGateCreateForm()" class="btn-sec flex items-center justify-center gap-2 text-sm" style="padding:12px">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>Create New Agent Profile
+        </button>`;
+            lucide.createIcons();
+        }
+        function showGateCreateForm() { document.getElementById('login-content').innerHTML = renderCreateAgentForm('gate'); lucide.createIcons() }
+
+        function renderCreateAgentForm(ctx) {
+            return `
+        <p class="text-xs font-semibold tracking-wider mb-3" style="color:#888">${ctx === 'gate' ? 'CREATE YOUR PROFILE' : 'NEW AGENT PROFILE'}</p>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">FULL NAME</label>
+            <input id="ca-name" type="text" class="field-input" placeholder="e.g. Jean Kamga" autocomplete="off" style="font-family:'DM Sans',sans-serif">
+            <p id="err-ca-name" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">PHONE NUMBER (9 digits)</label>
+            <input id="ca-phone" type="tel" inputmode="numeric" class="field-input" placeholder="e.g. 690123456" maxlength="9" autocomplete="off">
+            <p id="err-ca-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">4-DIGIT PIN</label>
+            <input id="ca-pin" type="tel" inputmode="numeric" class="field-input" placeholder="e.g. 1234" maxlength="4" autocomplete="off">
+            <p id="err-ca-pin" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-5">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CONFIRM PIN</label>
+            <input id="ca-pin2" type="tel" inputmode="numeric" class="field-input" placeholder="Re-enter PIN" maxlength="4" autocomplete="off">
+            <p id="err-ca-pin2" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        ${ctx === 'gate' ? `<button onclick="handleCreateAgentGate()" class="btn-cta" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Create & Start</button>`
+                    : `<div class="flex gap-2.5"><button onclick="handleCreateAgentProfile()" class="btn-cta flex-1" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Create</button><button onclick="renderProfileView()" class="btn-sec flex-1">Cancel</button></div>`}`;
+        }
+
+        function clearCAErrors() { ['ca-name', 'ca-phone', 'ca-pin', 'ca-pin2'].forEach(f => { const e = document.getElementById('err-' + f); const i = document.getElementById(f); if (e) { e.textContent = ''; e.classList.add('hidden') } if (i) i.classList.remove('err') }) }
+        function showCAErr(f, m) { const e = document.getElementById('err-' + f); const i = document.getElementById(f); if (i) i.classList.add('err'); if (e) { e.textContent = m; e.classList.remove('hidden') } }
+
+        function validateCreateAgent() {
+            clearCAErrors(); let ok = true;
+            const name = document.getElementById('ca-name').value.trim();
+            const phone = document.getElementById('ca-phone').value.trim();
+            const pin = document.getElementById('ca-pin').value.trim();
+            const pin2 = document.getElementById('ca-pin2').value.trim();
+            if (!name || name.length < 2) { showCAErr('ca-name', 'Enter a valid name (at least 2 characters).'); ok = false }
+            if (!/^\d{9}$/.test(phone)) { showCAErr('ca-phone', 'Phone must be exactly 9 digits.'); ok = false }
+            if (!/^\d{4}$/.test(pin)) { showCAErr('ca-pin', 'PIN must be exactly 4 digits.'); ok = false }
+            if (pin !== pin2) { showCAErr('ca-pin2', 'PINs do not match.'); ok = false }
+            return ok ? { name, phone, pin } : null;
+        }
+
+        function handleCreateAgentGate() {
+            const data = validateCreateAgent(); if (!data) return;
+            const agent = createAgentProfile(data);
+            setActiveId(agent.id);
+            seedAgentData(agent.id);
+            hideLoginGate();
+            initApp();
+            showToast('success', 'Welcome, ' + agent.name + '!');
+        }
+
+        function handleCreateAgentProfile() {
+            const data = validateCreateAgent(); if (!data) return;
+            const agent = createAgentProfile(data);
+            seedAgentData(agent.id);
+            showToast('success', 'Agent "' + agent.name + '" created. Switch to their profile to use it.');
+            renderProfileView();
+        }
+
+        function requestPinLogin(agentId) {
+            pinTargetAgentId = agentId;
+            const agent = getAgents().find(a => a.id === agentId); if (!agent) return;
+            document.getElementById('pin-agent-name').textContent = agent.name;
+            document.getElementById('pin-avatar-text').textContent = getInitials(agent.name);
+            document.getElementById('pin-avatar-circle').style.cssText = avatarStyle(agent.id);
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-error').classList.add('hidden');
+            document.querySelectorAll('#pin-dots .pin-dot').forEach(d => { d.classList.remove('filled') });
+            document.getElementById('modal-pin').style.display = 'flex';
+            setTimeout(() => document.getElementById('pin-input').focus(), 200);
+            lucide.createIcons();
+        }
+        function closePinModal() { document.getElementById('modal-pin').style.display = 'none'; pinTargetAgentId = null }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pi = document.getElementById('pin-input');
+            if (!pi) return;
+            pi.addEventListener('input', () => {
+                const v = pi.value.replace(/[^0-9]/g, '').slice(0, 4);
+                pi.value = v;
+                document.querySelectorAll('#pin-dots .pin-dot').forEach((d, i) => {
+                    i < v.length ? d.classList.add('filled') : d.classList.remove('filled');
+                });
+                document.getElementById('pin-error').classList.add('hidden');
+                if (v.length === 4) setTimeout(() => verifyPin(v), 250);
+            });
+        });
+
+        function verifyPin(pin) {
+            const agent = getAgents().find(a => a.id === pinTargetAgentId);
+            if (!agent) { closePinModal(); return }
+            if (agent.pin !== pin) {
+                document.getElementById('pin-error').textContent = 'Incorrect PIN. Try again.';
+                document.getElementById('pin-error').classList.remove('hidden');
+                document.getElementById('pin-input').value = '';
+                document.querySelectorAll('#pin-dots .pin-dot').forEach(d => d.classList.remove('filled'));
+                setTimeout(() => document.getElementById('pin-input').focus(), 100);
+                return;
+            }
+            closePinModal();
+            setActiveId(agent.id);
+            seedAgentData(agent.id);
+            hideLoginGate();
+            initApp();
+            showToast('success', 'Welcome back, ' + agent.name + '!');
+        }
+
+        function hideLoginGate() {
+            const g = document.getElementById('login-gate');
+            g.classList.add('gate-exit');
+            setTimeout(() => { g.style.display = 'none'; g.classList.remove('gate-exit') }, 350);
+        }
+        function showLoginGate() {
+            const g = document.getElementById('login-gate');
+            g.style.display = 'flex'; g.classList.add('gate-enter');
+            renderLoginGate();
+            setTimeout(() => g.classList.remove('gate-enter'), 400);
+            lucide.createIcons();
+        }
+        function handleLogout() {
+            closeProfile();
+            setActiveId(null);
+            currentView = 'dashboard';
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('view-dashboard').classList.add('active');
+            document.querySelector('.nav-btn[data-view="dashboard"]').classList.add('active');
+            showLoginGate();
+        }
+
+        // ============================================================
+        // PROFILE MODAL
+        // ============================================================
+        let profileMode = 'view';
+
+        function openProfile() { profileMode = 'view'; renderProfileContent(); document.getElementById('modal-profile').classList.add('open'); lucide.createIcons() }
+        function closeProfile() { document.getElementById('modal-profile').classList.remove('open') }
+
+        function renderProfileContent() {
+            const el = document.getElementById('profile-content'), title = document.getElementById('profile-modal-title');
+            switch (profileMode) {
+                case 'view': title.textContent = 'My Profile'; el.innerHTML = profileViewHTML(); break;
+                case 'edit': title.textContent = 'Edit Profile'; el.innerHTML = profileEditHTML(); break;
+                case 'switch': title.textContent = 'Switch Agent'; el.innerHTML = profileSwitchHTML(); break;
+                case 'create': title.textContent = 'New Agent'; el.innerHTML = renderCreateAgentForm('profile'); break;
+            }
+            lucide.createIcons();
+        }
+        function renderProfileView() { profileMode = 'view'; renderProfileContent() }
+
+        function profileViewHTML() {
+            const a = getActiveAgent(); if (!a) return '<p style="color:#888">No agent selected.</p>';
+            const cfg = loadAgentConfig(a.id);
+            const txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+            const todayCount = txs.filter(t => { const d = new Date(t.timestamp); return d >= s && d <= e }).length;
+            const created = new Date(a.createdAt);
+            return `
+        <div class="flex flex-col items-center mb-5">
+            <div class="w-20 h-20 rounded-full flex items-center justify-center font-display font-bold text-2xl text-white mb-3" style="${avatarStyle(a.id)};box-shadow:0 8px 24px rgba(0,0,0,.4)">${getInitials(a.name)}</div>
+            <p class="font-display font-bold text-lg text-white">${a.name}</p>
+            <p class="num text-sm" style="color:#888">${a.phone}</p>
+        </div>
+        <div class="rounded-xl p-3.5 mb-4" style="background:#0D0D0D;border:1px solid #1E1E1E">
+            <div class="flex justify-between mb-2">
+                <span class="text-[11px]" style="color:#666">Agent since</span>
+                <span class="num text-[11px] font-semibold text-white">${created.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
+            </div>
+            <div class="flex justify-between mb-2">
+                <span class="text-[11px]" style="color:#666">Today's transactions</span>
+                <span class="num text-[11px] font-semibold text-white">${todayCount}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-[11px]" style="color:#666">Opening float</span>
+                <span class="num text-[11px] font-semibold text-white">${fmtShort(cfg.openingDigitalFloat)} XAF</span>
+            </div>
+        </div>
+        <div class="flex flex-col gap-1 mb-4">
+            <button class="prof-action" onclick="profileMode='edit';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="pencil" class="w-4 h-4" style="color:var(--accent)"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Edit Profile</p><p class="text-[11px]" style="color:#666">Change name or phone number</p></div>
+            </button>
+            <button class="prof-action" onclick="profileMode='switch';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="repeat" class="w-4 h-4" style="color:#2979FF"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Switch Agent</p><p class="text-[11px]" style="color:#666">Log in as a different agent</p></div>
+            </button>
+            <button class="prof-action" onclick="profileMode='create';renderProfileContent()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="user-plus" class="w-4 h-4" style="color:var(--gain)"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Add New Agent</p><p class="text-[11px]" style="color:#666">Create another agent profile</p></div>
+            </button>
+            <button class="prof-action" onclick="openSettings()">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:#1E1E1E"><i data-lucide="settings" class="w-4 h-4" style="color:#888"></i></div>
+                <div class="text-left"><p class="text-sm font-semibold text-white">Daily Configuration</p><p class="text-[11px]" style="color:#666">Set opening float & cash balances</p></div>
+            </button>
+        </div>
+        <div class="h-px mb-4" style="background:#222"></div>
+        <button onclick="handleLogout()" class="prof-action" style="padding:12px 16px">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(255,23,68,.1)"><i data-lucide="log-out" class="w-4 h-4" style="color:var(--loss)"></i></div>
+            <p class="text-sm font-semibold" style="color:var(--loss)">Logout</p>
+        </button>`;
+        }
+
+        function profileEditHTML() {
+            const a = getActiveAgent(); if (!a) return '';
+            return `
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">FULL NAME</label>
+            <input id="pe-name" type="text" class="field-input" value="${a.name}" style="font-family:'DM Sans',sans-serif">
+            <p id="err-pe-name" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">PHONE NUMBER (9 digits)</label>
+            <input id="pe-phone" type="tel" inputmode="numeric" class="field-input" value="${a.phone}" maxlength="9">
+            <p id="err-pe-phone" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-3">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">NEW PIN (leave blank to keep current)</label>
+            <input id="pe-pin" type="tel" inputmode="numeric" class="field-input" placeholder="Enter new 4-digit PIN" maxlength="4">
+            <p id="err-pe-pin" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <div class="mb-5">
+            <label class="block text-[11px] font-bold tracking-wider mb-1.5" style="color:#888">CONFIRM NEW PIN</label>
+            <input id="pe-pin2" type="tel" inputmode="numeric" class="field-input" placeholder="Re-enter new PIN" maxlength="4">
+            <p id="err-pe-pin2" class="text-[11px] mt-1 hidden" style="color:var(--loss)"></p>
+        </div>
+        <button onclick="handleSaveProfile()" class="btn-cta" style="background:var(--accent);color:#fff"><i data-lucide="check" class="w-5 h-5"></i>Save Changes</button>`;
+        }
+
+        function handleSaveProfile() {
+            const a = getActiveAgent(); if (!a) return;
+            ['pe-name', 'pe-phone', 'pe-pin', 'pe-pin2'].forEach(f => { const e = document.getElementById('err-' + f); if (e) e.classList.add('hidden') });
+            let ok = true;
+            const name = document.getElementById('pe-name').value.trim();
+            const phone = document.getElementById('pe-phone').value.trim();
+            const pin = document.getElementById('pe-pin').value.trim();
+            const pin2 = document.getElementById('pe-pin2').value.trim();
+            if (!name || name.length < 2) { const e = document.getElementById('err-pe-name'); e.textContent = 'Name must be at least 2 characters.'; e.classList.remove('hidden'); ok = false }
+            if (!/^\d{9}$/.test(phone)) { const e = document.getElementById('err-pe-phone'); e.textContent = 'Phone must be exactly 9 digits.'; e.classList.remove('hidden'); ok = false }
+            if (pin) {
+                if (!/^\d{4}$/.test(pin)) { const e = document.getElementById('err-pe-pin'); e.textContent = 'PIN must be exactly 4 digits.'; e.classList.remove('hidden'); ok = false }
+                if (pin !== pin2) { const e = document.getElementById('err-pe-pin2'); e.textContent = 'PINs do not match.'; e.classList.remove('hidden'); ok = false }
+            }
+            if (!ok) return;
+            const updates = { name, phone }; if (pin) updates.pin = pin;
+            updateAgentProfile(a.id, updates);
+            updateHeaderAgent();
+            showToast('success', 'Profile updated successfully.');
+            renderProfileView();
+        }
+
+        function profileSwitchHTML() {
+            const agents = getAgents(), activeId = getActiveId(), others = agents.filter(a => a.id !== activeId);
+            if (others.length === 0) return `
+        <div class="text-center py-8">
+            <i data-lucide="users" class="w-12 h-12 mx-auto mb-3" style="color:#333"></i>
+            <p class="text-sm mb-1" style="color:#888">No other agents on this device</p>
+            <p class="text-xs mb-4" style="color:#555">Add a new agent profile to switch between accounts.</p>
+            <button onclick="profileMode='create';renderProfileContent()" class="btn-cta" style="background:var(--accent);color:#fff;max-width:240px;margin:0 auto"><i data-lucide="user-plus" class="w-5 h-5"></i>Add Agent</button>
+        </div>`;
+            return `
+        <p class="text-xs mb-3" style="color:#888">Tap an agent to log in with their PIN</p>
+        <div class="flex flex-col gap-2.5">${others.map(a => `
+            <div class="agent-card-login" onclick="closeProfile();requestPinLogin('${a.id}')">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-sm text-white flex-shrink-0" style="${avatarStyle(a.id)}">${getInitials(a.name)}</div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-display font-bold text-sm text-white truncate">${a.name}</p>
+                    <p class="num text-xs" style="color:#888">${a.phone}</p>
+                </div>
+                <i data-lucide="log-in" class="w-5 h-5 flex-shrink-0" style="color:var(--accent)"></i>
+            </div>`).join('')}
+        </div>`;
+        }
+
+        // ============================================================
+        // HEADER UPDATE
+        // ============================================================
+        function updateHeaderAgent() {
+            const a = getActiveAgent();
+            if (!a) { document.getElementById('header-agent-name').textContent = ''; document.getElementById('header-avatar').textContent = ''; return }
+            document.getElementById('header-agent-name').textContent = a.name;
+            document.getElementById('header-avatar').textContent = getInitials(a.name);
+            document.getElementById('header-avatar').style.cssText = avatarStyle(a.id);
+        }
+
+        // ============================================================
+        // VIEW SWITCHING & DASHBOARD
+        // ============================================================
+        let currentView = 'dashboard', currentPeriod = 'week', trendChart = null, pendingDiscrepancy = 0;
+
+        function switchView(name, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('view-' + name).classList.add('active');
+            if (btn) btn.classList.add('active'); currentView = name;
+            if (name === 'dashboard') renderDashboard();
+            if (name === 'reports') renderReport();
+            if (name === 'reconcile') renderReconciliation();
+            lucide.createIcons();
+        }
+
+        function renderDashboard() {
+            const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+            const todayTxs = txs.filter(tx => { const td = new Date(tx.timestamp); return td >= s && td <= e });
+            let ci = 0, co = 0, comm = 0;
+            todayTxs.forEach(tx => { if (tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount; comm += tx.computed_commission } });
+            const df = cfg.openingDigitalFloat + ci - co, pc = cfg.openingPhysicalCash - ci + co;
+            document.getElementById('dash-digital').textContent = fmtShort(df);
+            document.getElementById('ash-physical').textContent = fmtShort(pc);
+            document.getElementById('dash-comm').textContent = fmtShort(Math.round(comm));
+            document.getElementById('dash-date').textContent = fmtDate(today);
+            const streamEl = document.getElementById('stream-list'), emptyEl = document.getElementById('stream-empty'), last10 = todayTxs.slice(0, 10);
+            if (!last10.length) { streamEl.innerHTML = ''; emptyEl.classList.remove('hidden') }
+            else {
+                emptyEl.classList.add('hidden'); streamEl.innerHTML = last10.map((tx, i) => {
+                    const d = new Date(tx.timestamp), hl = tx.operational_loss > 0;
+                    let cls = 't-' + tx.type.toLowerCase().replace('_', ''); if (hl) cls = 't-loss';
+                    let tc = tx.type === 'CASH_IN' ? 'var(--gain)' : 'var(--cout)'; if (hl) tc = 'var(--loss)';
+                    let tb = tx.type === 'CASH_IN' ? 'rgba(0,230,118,.12)' : 'rgba(255,145,0,.12)'; if (hl) tb = 'rgba(255,23,68,.12)';
+                    return `<div class="stream-item ${cls} anim-stream" style="animation-delay:${i * 50}ms"><div class="flex items-center justify-between mb-1"><span class="text-[10px] font-bold px-2 py-0.5 rounded" style="background:${tb};color:${tc}">${tx.type.replace('_', ' ')}</span><span class="num text-[10px]" style="color:#666">${fmtTime(d)}</span></div><div class="flex items-center justify-between"><div><span class="num font-display font-bold text-sm text-white">${fmtShort(tx.gross_amount)} XAF</span>${hl ? `<span class="text-[10px] font-bold ml-2" style="color:var(--loss)">LOSS: ${fmtShort(tx.operational_loss)}</span>` : ''}</div><span class="num text-[11px] font-semibold" style="color:var(--gain)">${fmtShort(Math.round(tx.computed_commission))}</span></div><div class="flex gap-3 mt-1"><span class="text-[10px]" style="color:#555">${tx.customer_reference}</span><span class="text-[10px] truncate" style="color:#444;max-width:140px">${tx.external_tx_id}</span></div></div>`;
+                }).join('')
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // LOG MODAL
+        // ============================================================
+        function openLogModal(type) {
+            document.getElementById('log-type').value = type;
+            document.getElementById('log-modal-title').textContent = type === 'CASH_IN' ? 'Log Cash-In' : 'Log Cash-Out';
+            document.getElementById('log-amount').value = ''; document.getElementById('log-phone').value = ''; document.getElementById('log-txid').value = '';
+            document.getElementById('log-commission-preview').textContent = '0 XAF';
+            clearErrors(); document.getElementById('modal-log').classList.add('open');
+            setTimeout(() => document.getElementById('log-amount').focus(), 350); lucide.createIcons();
+        }
+        function closeLogModal() { document.getElementById('modal-log').classList.remove('open') }
+        function clearErrors() { ['amount', 'phone', 'txid'].forEach(f => { document.getElementById('err-' + f).classList.add('hidden'); document.getElementById('log-' + f).classList.remove('err') }) }
+        function showError(f, m) { const e = document.getElementById('err-' + f); e.textContent = m; e.classList.remove('hidden'); document.getElementById('log-' + f).classList.add('err') }
+
+        document.addEventListener('input', e => {
+            if (e.target.id === 'log-amount') { const r = e.target.value.replace(/[^0-9]/g, ''), a = parseInt(r, 10) || 0, t = document.getElementById('log-type').value; document.getElementById('log-commission-preview').textContent = fmtShort(calculateCommission(t, a)) + ' XAF' }
+        });
+
+        function handleLogSubmit(e) {
+            e.preventDefault(); clearErrors();
+            const type = document.getElementById('log-type').value;
+            const raw = document.getElementById('log-amount').value.replace(/[^0-9]/g, '');
+            const phone = document.getElementById('log-phone').value.trim();
+            const txid = document.getElementById('log-txid').value.trim();
+            let ok = true;
+            if (document.getElementById('log-amount').value !== raw) { showError('amount', 'Amount must contain digits only.'); ok = false }
+            const amount = parseInt(raw, 10);
+            if (!raw || isNaN(amount) || amount <= 0) { showError('amount', 'Enter a valid positive amount.'); ok = false }
+            if (!/^\d{9}$/.test(phone)) { showError('phone', 'Phone must be exactly 9 digits.'); ok = false }
+            if (!txid) { showError('txid', 'Transaction ID is required.'); ok = false }
+            if (!ok) return;
+            const comm = calculateCommission(type, amount);
+            createTransaction({ type, gross_amount: amount, customer_reference: phone, external_tx_id: txid, computed_commission: comm, status: 'SUCCESSFUL', operational_loss: 0 });
+            closeLogModal(); showToast('success', 'Transaction logged — Commission: ' + fmtShort(comm) + ' XAF'); renderDashboard();
+        }
+
+        // ============================================================
+        // REPORTS
+        // ============================================================
+        function switchReportTab(p, btn) { currentPeriod = p; document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); renderReport() }
+
+        function renderReport() {
+            const range = getPeriodRange(currentPeriod), agg = aggregateTransactions(range.start, range.end);
+            const sr = agg.totalTx > 0 ? (agg.successTx / agg.totalTx * 100) : 0;
+            document.getElementById('slip-period-label').textContent = range.label;
+            document.getElementById('slip-volume').textContent = fmtShort(agg.totalVolume) + ' XAF';
+            document.getElementById('slip-commission').textContent = fmtShort(agg.grossCommissions) + ' XAF';
+            document.getElementById('slip-losses').textContent = '-' + fmtShort(agg.loggedLosses) + ' XAF';
+            const ne = document.getElementById('slip-net-yield'); ne.textContent = fmtXAF(agg.netYield); ne.style.color = agg.netYield >= 0 ? 'var(--gain)' : 'var(--loss)';
+            const circ = 2 * Math.PI * 13, off = circ - (sr / 100) * circ;
+            const ring = document.getElementById('slip-rate-ring'); ring.style.strokeDasharray = circ.toFixed(2); ring.style.strokeDashoffset = off.toFixed(2); ring.style.stroke = sr >= 80 ? 'var(--gain)' : sr >= 50 ? 'var(--cout)' : 'var(--loss)';
+            document.getElementById('slip-rate-text').textContent = sr.toFixed(1) + '%';
+            const total = Math.max(agg.grossCommissions + agg.loggedLosses, 1);
+            document.getElementById('slip-gain-bar').style.width = Math.max(agg.grossCommissions / total * 100, 2) + '%';
+            document.getElementById('slip-loss-bar').style.width = Math.max(agg.loggedLosses / total * 100, 2) + '%';
+            document.getElementById('slip-gain-label').textContent = fmtShort(agg.grossCommissions);
+            document.getElementById('slip-loss-label').textContent = '-' + fmtShort(agg.loggedLosses);
+            renderTrendChart(currentPeriod);
+        }
+
+        function renderTrendChart(p) {
+            const { labels, data } = getDailyTrendData(p), canvas = document.getElementById('trend-chart'), ctx = canvas.getContext('2d');
+            if (trendChart) { trendChart.destroy(); trendChart = null }
+            const grad = ctx.createLinearGradient(0, 0, 0, 160); grad.addColorStop(0, 'rgba(255,107,0,0.3)'); grad.addColorStop(1, 'rgba(255,107,0,0.0)');
+            trendChart = new Chart(ctx, { type: 'line', data: { labels, datasets: [{ label: 'Net Yield', data, borderColor: '#FF6B00', backgroundColor: grad, borderWidth: 2, fill: true, tension: .35, pointRadius: data.length > 20 ? 0 : 3, pointBackgroundColor: '#FF6B00', pointBorderColor: '#151515', pointBorderWidth: 2, pointHoverRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1E1E1E', titleColor: '#fff', bodyColor: '#FF6B00', borderColor: '#333', borderWidth: 1, padding: 10, displayColors: false, titleFont: { family: 'Space Grotesk', weight: '600', size: 11 }, bodyFont: { family: 'Space Grotesk', weight: '700', size: 13 }, callbacks: { label: c => (c.parsed.y >= 0 ? '+' : '') + fmtShort(c.parsed.y) + ' XAF' } } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: '#555', font: { family: 'Space Grotesk', size: 9 }, maxRotation: 45, maxTicksLimit: 8 } }, y: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false }, ticks: { color: '#555', font: { family: 'Space Grotesk', size: 9 }, callback: v => fmtShort(v) } } } } });
+        }
+
+        function exportReport() {
+            const range = getPeriodRange(currentPeriod), agg = aggregateTransactions(range.start, range.end), sr = agg.totalTx > 0 ? (agg.successTx / agg.totalTx * 100).toFixed(1) : '0.0';
+            const lines = ['═══════════════════════════════════════════', '       ORANGE MONEY AGENT RESULT SLIP', '═══════════════════════════════════════════', '', 'Period:     ' + range.label, 'Agent:      ' + (getActiveAgent()?.name || 'N/A'), 'Generated:  ' + new Date().toLocaleString('en-GB'), '', '───────────────────────────────────────────', '  PERFORMANCE METRICS', '───────────────────────────────────────────', '', '  Total Volume Handled:   ' + fmtXAF(agg.totalVolume), '  Gross Commissions:      ' + fmtXAF(agg.grossCommissions), '  Logged Losses:          ' + fmtXAF(-agg.loggedLosses), '', '  ═══════════════════════════════════════', '  NET YIELD:              ' + fmtXAF(agg.netYield), '  ═══════════════════════════════════════', '', '  Total Transactions:     ' + agg.totalTx, '  Successful:             ' + agg.successTx, '  Success Rate:           ' + sr + '%', '', '═══════════════════════════════════════════', '  End of Report', '═══════════════════════════════════════════'];
+            const blob = new Blob([lines.join('\n')], { type: 'text/plain' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = 'OM_Report_' + currentPeriod + '_' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); URL.revokeObjectURL(url);
+            showToast('success', 'Report exported successfully');
+        }
+
+        // ============================================================
+        // RECONCILIATION
+        // ============================================================
+        const DENOMS = [{ v: 10000, l: '10,000 XAF', t: 'note' }, { v: 5000, l: '5,000 XAF', t: 'note' }, { v: 2000, l: '2,000 XAF', t: 'note' }, { v: 1000, l: '1,000 XAF', t: 'note' }, { v: 500, l: '500 XAF', t: 'coin' }, { v: 100, l: '100 XAF', t: 'coin' }, { v: 50, l: '50 XAF', t: 'coin' }];
+
+        function renderReconciliation() {
+            document.getElementById('denom-notes').innerHTML = DENOMS.filter(d => d.t === 'note').map(d => `<div class="flex items-center justify-between py-2" style="border-bottom:1px solid #1A1A1A"><span class="num text-sm font-semibold" style="color:#ccc">${d.l}</span><div class="flex items-center gap-2"><span class="text-[10px]" style="color:#555">x</span><input type="text" inputmode="numeric" class="denom-input" data-value="${d.v}" value="0" maxlength="4"></div></div>`).join('');
+            document.getElementById('denom-coins').innerHTML = DENOMS.filter(d => d.t === 'coin').map(d => `<div class="flex items-center justify-between py-2" style="border-bottom:1px solid #1A1A1A"><span class="num text-sm font-semibold" style="color:#ccc">${d.l}</span><div class="flex items-center gap-2"><span class="text-[10px]" style="color:#555">x</span><input type="text" inputmode="numeric" class="denom-input" data-value="${d.v}" value="0" maxlength="4"></div></div>`).join('');
+            document.querySelectorAll('.denom-input').forEach(i => i.addEventListener('input', updateReconCalc));
+            updateReconCalc(); renderReconHistory(); lucide.createIcons();
+        }
+
+        function updateReconCalc() {
+            let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+            const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+            let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+            const theo = cfg.openingPhysicalCash - ci + co, disc = phys - theo;
+            document.getElementById('recon-physical').textContent = fmtShort(phys) + ' XAF';
+            document.getElementById('recon-theoretical').textContent = fmtShort(theo) + ' XAF';
+            const de = document.getElementById('recon-discrepancy'); de.textContent = (disc >= 0 ? '+' : '') + fmtShort(disc) + ' XAF'; de.style.color = disc === 0 ? 'var(--gain)' : disc > 0 ? 'var(--cout)' : 'var(--loss)';
+        }
+
+        function submitReconciliation() {
+            let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+            const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+            let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+            const theo = cfg.openingPhysicalCash - ci + co, disc = phys - theo;
+            if (disc < 0) { pendingDiscrepancy = disc; document.getElementById('disc-amount').textContent = fmtXAF(disc); document.getElementById('modal-discrepancy').style.display = 'flex'; lucide.createIcons(); return }
+            createReconciliation({ theoretical_cash: theo, physical_cash_input: phys, discrepancy: disc });
+            showToast('success', disc === 0 ? 'Reconciliation balanced — Perfect match!' : 'Reconciliation saved — Surplus: ' + fmtXAF(disc)); renderReconciliation();
+        }
+        function approveLoss() {
+            let phys = 0; document.querySelectorAll('.denom-input').forEach(i => { phys += (parseInt(i.value.replace(/[^0-9]/g, ''), 10) || 0) * parseInt(i.dataset.value, 10) });
+            const cfg = loadAgentConfig(), txs = loadTx(), today = new Date(), { start: s, end: e } = dayRange(today);
+            let ci = 0, co = 0; txs.forEach(tx => { const td = new Date(tx.timestamp); if (td >= s && td <= e && tx.status === 'SUCCESSFUL') { if (tx.type === 'CASH_IN') ci += tx.gross_amount; if (tx.type === 'CASH_OUT') co += tx.gross_amount } });
+            const theo = cfg.openingPhysicalCash - ci + co;
+            createReconciliation({ theoretical_cash: theo, physical_cash_input: phys, discrepancy: pendingDiscrepancy });
+            closeDiscModal(); showToast('error', 'Loss approved: ' + fmtXAF(pendingDiscrepancy) + ' recorded'); renderReconciliation();
+        }
+        function closeDiscModal() { document.getElementById('modal-discrepancy').style.display = 'none' }
+
+        function renderReconHistory() {
+            const recs = loadRecon(), el = document.getElementById('recon-history'), empty = document.getElementById('recon-hist-empty');
+            if (!recs.length) { el.innerHTML = ''; empty.classList.remove('hidden'); return }
+            empty.classList.add('hidden');
+            el.innerHTML = recs.slice(0, 10).map(r => {
+                const d = new Date(r.date), b = r.is_balanced, dc = b ? 'var(--gain)' : r.discrepancy > 0 ? 'var(--cout)' : 'var(--loss)', sl = b ? 'BALANCED' : r.discrepancy > 0 ? 'SURPLUS' : 'SHORTAGE', sb = b ? 'rgba(0,230,118,.1)' : r.discrepancy > 0 ? 'rgba(255,145,0,.1)' : 'rgba(255,23,68,.1)';
+                return `<div class="rounded-lg p-3" style="background:#111;border:1px solid #1E1E1E"><div class="flex items-center justify-between mb-1.5"><span class="num text-[11px]" style="color:#888">${fmtDate(d)}</span><span class="text-[9px] font-bold px-2 py-0.5 rounded" style="background:${sb};color:${dc}">${sl}</span></div><div class="flex justify-between"><span class="text-[11px]" style="color:#666">Theoretical: <span class="num font-semibold text-white">${fmtShort(Math.round(r.theoretical_cash))}</span></span><span class="text-[11px]" style="color:#666">Physical: <span class="num font-semibold text-white">${fmtShort(Math.round(r.physical_cash_input))}</span></span></div><div class="flex justify-end mt-1"><span class="num text-[11px] font-bold" style="color:${dc}">Diff: ${(r.discrepancy >= 0 ? '+' : '') + fmtShort(Math.round(r.discrepancy))}</span></div></div>`
+            }).join('');
+        }
+
+        // ============================================================
+        // SETTINGS
+        // ============================================================
+        function openSettings() { const cfg = loadAgentConfig(); document.getElementById('set-digital').value = cfg.openingDigitalFloat; document.getElementById('set-physical').value = cfg.openingPhysicalCash; document.getElementById('modal-settings').classList.add('open'); lucide.createIcons() }
+        function closeSettings() { document.getElementById('modal-settings').classList.remove('open') }
+        function saveSettings() {
+            const d = parseInt(document.getElementById('set-digital').value.replace(/[^0-9]/g, ''), 10) || 0;
+            const p = parseInt(document.getElementById('set-physical').value.replace(/[^0-9]/g, ''), 10) || 0;
+            if (d <= 0 || p <= 0) { showToast('error', 'Opening balances must be positive numbers'); return }
+            const id = getActiveId(); saveAgentConfig(id, { openingDigitalFloat: d, openingPhysicalCash: p });
+            closeSettings(); showToast('success', 'Configuration saved'); renderDashboard();
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(type, msg) {
+            const c = document.getElementById('toast-container'), t = document.createElement('div'); t.className = 'toast ' + type;
+            const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+            t.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 flex-shrink-0"></i><span>${msg}</span>`;
+            c.appendChild(t); lucide.createIcons();
+            setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, 3000);
+        }
+
+        // ============================================================
+        // SEED DATA (agent-scoped)
+        // ============================================================
+        function seedAgentData(agentId) {
+            const key = ak(agentId, 'tx');
+            try { if (JSON.parse(localStorage.getItem(key))?.length > 0) return } catch { }
+            const types = ['CASH_IN', 'CASH_OUT', 'BILL_PAYMENT'];
+            const amounts = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 75000, 100000, 120000, 150000, 180000, 200000, 250000];
+            const prefixes = ['69', '68', '67', '65', '66'];
+            const txs = [], now = new Date();
+            for (let day = 70; day >= 0; day--) {
+                const cnt = Math.floor(Math.random() * 8) + 3;
+                for (let i = 0; i < cnt; i++) {
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    const amount = amounts[Math.floor(Math.random() * amounts.length)];
+                    const phone = prefixes[Math.floor(Math.random() * prefixes.length)] + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+                    const td = new Date(now); td.setDate(td.getDate() - day); td.setHours(Math.floor(Math.random() * 12) + 7, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60));
+                    const fail = Math.random() < .05, loss = !fail && Math.random() < .03;
+                    txs.push({ id: uuid(), timestamp: td.toISOString(), type, gross_amount: amount, customer_reference: phone, external_tx_id: 'OM' + td.getFullYear() + String(td.getMonth() + 1).padStart(2, '0') + String(td.getDate()).padStart(2, '0') + String(Math.floor(Math.random() * 99999)).padStart(5, '0'), computed_commission: fail ? 0 : calculateCommission(type, amount), status: fail ? 'FAILED' : 'SUCCESSFUL', operational_loss: loss ? Math.round(amount * 0.02 * (Math.random() + 0.5)) : 0 });
+                }
+            }
+            txs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            localStorage.setItem(key, JSON.stringify(txs));
+
+            const rKey = ak(agentId, 'recon');
+            try { if (JSON.parse(localStorage.getItem(rKey))?.length > 0) return } catch { }
+            const recs = [];
+            for (let d = 14; d >= 1; d--) {
+                const rd = new Date(now); rd.setDate(rd.getDate() - d); rd.setHours(18, Math.floor(Math.random() * 30), 0);
+                const bal = Math.random() < .75, disc = bal ? 0 : (Math.random() < .6 ? -Math.floor(Math.random() * 3000 + 500) : Math.floor(Math.random() * 1500 + 200));
+                const theo = 150000 + Math.floor(Math.random() * 50000);
+                recs.push({ reconciliation_id: uuid(), date: rd.toISOString(), theoretical_cash: theo, physical_cash_input: theo + disc, discrepancy, is_balanced: disc === 0 });
+            }
+            localStorage.setItem(rKey, JSON.stringify(recs));
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function initApp() {
+            updateHeaderAgent(); renderDashboard(); lucide.createIcons();
+        }
+
+        (function init() {
+            lucide.createIcons();
+            const activeId = getActiveId();
+            const agents = getAgents();
+            if (activeId && agents.find(a => a.id === activeId)) {
+                document.getElementById('login-gate').style.display = 'none';
+                initApp();
+            } else {
+                setActiveId(null);
+                renderLoginGate();
+                lucide.createIcons();
+            }
+        })();
+    </script>
+</body>
+
+</html>
